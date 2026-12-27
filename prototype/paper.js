@@ -69,7 +69,7 @@ const FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D uInk, uLight;
 uniform vec2 uRes;
-uniform float uCam, uDay;
+uniform float uCam, uDay, uWave; // uWave: how far ink strays with the sheet, less for long reading
 out vec4 o;
 ${NOISE}
 // ink creeps into the paper: low values only take in the thirstiest fibres
@@ -97,7 +97,7 @@ void main(){
   vec2 P = px/unit + vec2(0.,uCam); // a place on the page, so the paper travels with the drawing
   float sheet = fbm(P*.0040), grain = surface(P); // the sheet never lies quite flat
   // the drawing lies on that same uneven sheet, and its edges catch on the grain
-  vec2 iuv = uv + (vec2(sheet-.5, fbm(P*.0040+17.)-.5)*7. + (vec2(n(P*.35),n(P*.35+60.))-.5)*1.3)*unit/uRes;
+  vec2 iuv = uv + (vec2(sheet-.5, fbm(P*.0040+17.)-.5)*7. + (vec2(n(P*.35),n(P*.35+60.))-.5)*1.3)*uWave*unit/uRes;
   float ink = soak(wet(uInk,iuv), P);
   ink = max(ink, bleed(uInk,iuv,7.*unit)*.07);
   ink = max(ink, pool(uInk,iuv,P,unit)*.9);
@@ -157,7 +157,7 @@ export function paper(canvas) {
     return t;
   };
   const sun = program(LIGHT, ['uRes', 'uDay', 'uTime']);
-  const sheet = program(FRAG, ['uRes', 'uCam', 'uDay', 'uInk', 'uLight']);
+  const sheet = program(FRAG, ['uRes', 'uCam', 'uDay', 'uWave', 'uInk', 'uLight']);
   gl.useProgram(sheet.p); gl.uniform1i(sheet.at.uInk, 0); gl.uniform1i(sheet.at.uLight, 1);
   texture(0);
   const glow = texture(1);
@@ -168,7 +168,7 @@ export function paper(canvas) {
   let w = 0, h = 0;
   return {
     ink(source) { gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); },
-    light(cam, day, time) {
+    light(cam, day, time, wave) {
       const W = Math.ceil(canvas.width / LIGHT_SCALE), H = Math.ceil(canvas.height / LIGHT_SCALE);
       if (W !== w || H !== h) { [w, h] = [W, H]; gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h);
@@ -176,7 +176,7 @@ export function paper(canvas) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.activeTexture(gl.TEXTURE1); gl.generateMipmap(gl.TEXTURE_2D);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.useProgram(sheet.p); gl.uniform2f(sheet.at.uRes, canvas.width, canvas.height); gl.uniform1f(sheet.at.uCam, cam); gl.uniform1f(sheet.at.uDay, day);
+      gl.useProgram(sheet.p); gl.uniform2f(sheet.at.uRes, canvas.width, canvas.height); gl.uniform1f(sheet.at.uCam, cam); gl.uniform1f(sheet.at.uDay, day); gl.uniform1f(sheet.at.uWave, wave);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };
