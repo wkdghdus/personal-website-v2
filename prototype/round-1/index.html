@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>PROTOTYPE: ink and light</title>
+<style>
+  html, body { margin: 0; background: #dfe3dc; }
+  #view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #switch { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; align-items: center;
+    background: #15180f; color: #fff; font: 13px system-ui; border-radius: 99px; padding: 4px; opacity: .8; }
+  #switch button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 99px; }
+  #switch button:focus-visible { outline: 2px solid #fff; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+<main class="words"><h1>Luke Jang</h1><p>Someone was sitting here.</p><p>Listening, mostly.</p><p>And then went on.</p></main>
+<div id="track"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
