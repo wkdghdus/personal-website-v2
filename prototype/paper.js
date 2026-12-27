@@ -1,7 +1,8 @@
 // PROTOTYPE. Plain book paper and the ink that sinks into it. Only the light moves by itself.
 const VERT = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
-const NOISE = `float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+const NOISE = `const vec2 SUN = vec2(-.24,-.74);
+float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
 float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s/.94; }`;
@@ -15,7 +16,6 @@ ${NOISE}
 // Sun through a tree, from one fixed place just above the page and a little left of centre.
 // Everything is laid out in angle and distance from that point, so spots grow and spread as they
 // fall, and a small sway up in the branches travels further by the bottom of the page.
-const vec2 SUN = vec2(-.24,-.74);
 float spots(vec2 q, float soft, float seed, float t){
   vec2 cell = floor(q); float sum = 0.;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
@@ -40,7 +40,8 @@ vec2 sunlight(vec2 p, float day, float t){ // x: light on the paper, y: glare
   float haze = exp(-off*off*.28)*exp(-.75*(r-.24));
   // branches at three heights, each carried a different distance by the same wind
   float bend = .022*sin(t*.8+v*5.+th*3.);
-  float blur = .035*smoothstep(.3,1.3,r); // softer the further it falls
+  float cloud = smoothstep(.62,.25, n(vec2(t*.060,21.))); // 0 clear, 1 thin cloud over the sun
+  float blur = .035*smoothstep(.3,1.3,r) + .035*cloud; // softer the further it falls, and under cloud
   vec2 q = vec2(th, v*.62);
   float far = spots((q+vec2(g*.050+bend, 0.))/.215, .21+blur, 1.3, t);
   float mid = spots((q+vec2(g*.085+bend*1.5, g*.012))/.130, .135+blur, 5.1, t);
@@ -55,6 +56,7 @@ vec2 sunlight(vec2 p, float day, float t){ // x: light on the paper, y: glare
              * smoothstep(.36,.62,fbm(p*2.4+vec2(-t*.05,g*.3+4.)))*exp(-1.3*er);
   float sum = spread*(.10 + (.06+.94*clear_)*(far*.78+mid*.95+near*.62)) + haze*.13 + back*.42
             + .30*exp(-3.2*length(d*vec2(.8,1.)));
+  sum *= mix(1.,.80,cloud) * (1.+.35*sin(day*3.14159)); // and a little stronger through the middle of the page
   return vec2(1.-exp(-1.45*sum), smoothstep(1.15,2.5,sum)*.9 + .06*haze);
 }
 void main(){
@@ -71,7 +73,7 @@ uniform float uCam, uDay;
 out vec4 o;
 ${NOISE}
 // ink creeps into the paper: low values only take in the thirstiest fibres
-float soak(float a, vec2 P){ float t = fbm(P*.035)*.5 + n(P*.45)*.38; return smoothstep(t, t+.16, a); }
+float soak(float a, vec2 P){ if(a < .004) return 0.; float t = fbm(P*.035)*.5 + n(P*.45)*.38; return smoothstep(t, t+.16, a); }
 float wet(sampler2D s, vec2 uv){ vec4 t=texture(s,uv); return t.a*(1.-t.r); }
 float bleed(sampler2D s, vec2 uv, float r){ float b=0.; for(int i=0;i<8;i++){ float k=float(i);
   vec2 d=vec2(cos(k*2.4),sin(k*2.4))*sqrt((k+.5)/8.)*r; b+=wet(s,uv+d/uRes); } return b/8.; }
@@ -85,6 +87,9 @@ float pool(sampler2D s, vec2 uv, vec2 P, float unit){
   return a*(.20 + .26*smoothstep(.35,.65,fbm(P*.022+4.)) + .30*rim + .16*(n(P*.5)-.5));
 }
 
+// the surface of the sheet: fine tooth, and longer fibres lying across it
+float surface(vec2 P){ return n(P*.62)*.55 + n(P*1.25+31.)*.30 + n(P*vec2(.13,.62)+7.)*.45; }
+vec2 lightAt(vec2 uv){ return texture(uLight, uv).rg*vec2(1.,1.5); }
 void main(){
   vec2 px = vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y);
   float unit = uRes.y/1000.;
@@ -98,12 +103,26 @@ void main(){
   float tooth = (n(P*1.15)+n(P*.62+90.)-1.)*.022;
   paper += fibre + tooth + (fbm(P*.004)-.5)*.012;
   float early = 1.-smoothstep(0.,.45,uDay), late = smoothstep(.45,1.,uDay);
-  vec3 sun = mix(mix(vec3(1.10,1.09,1.05), vec3(1.085,1.095,1.085), early), vec3(1.14,1.05,.85), late);
-  vec3 dim = mix(mix(vec3(.815,.815,.805), vec3(.765,.80,.82), early), vec3(.765,.735,.725), late);
-  vec2 L = texture(uLight, gl_FragCoord.xy/uRes).rg*vec2(1.,1.5);
-  paper *= mix(dim, sun, L.x);
-  vec3 col = mix(paper, vec3(.105,.098,.086) + tooth*.8 + .035*L.x*sun, ink*.965);
-  col += L.y*mix(vec3(.050,.048,.038), vec3(.075,.048,.012), late); // glare sits on ink and paper alike
+  vec3 sun = mix(mix(vec3(1.125,1.105,1.060), vec3(1.105,1.105,1.085), early), vec3(1.16,1.05,.83), late);
+  vec3 sky = mix(mix(vec3(.800,.812,.825), vec3(.755,.795,.830), early), vec3(.750,.728,.742), late);
+  // light rakes across the sheet from the sun, so the paper's own relief shows in it
+  vec2 c = (px-.5*uRes)/uRes.y, rake = normalize(c-SUN);
+  float sheet = fbm(P*.0040), slope = fbm(P*.0040+rake*.16)-sheet; // the sheet never lies quite flat
+  float relief = surface(P+rake*.8)-surface(P-rake*.8);
+  // a patch of sun bends where the paper rises and falls beneath it
+  vec2 luv = gl_FragCoord.xy/uRes + vec2(slope, .6*(sheet-.5))*vec2(uRes.y/uRes.x,1.)*.030;
+  vec2 L = lightAt(luv);
+  // sunlight sinks into the fibres and comes up again nearby
+  float around = 0.;
+  for(int i=0;i<5;i++){ float k=float(i); around += textureLod(uLight, luv+vec2(cos(k*1.257),sin(k*1.257))*vec2(uRes.y/uRes.x,1.)*.022, 3.5).r; }
+  float lit = L.x + (1.-L.x)*around*.2*.12;
+  vec3 light = mix(sky, sun, lit);
+  light *= mix(vec3(1.), vec3(1.022,1.002,.972), 4.*lit*(1.-lit)*.6); // the half-lit edge runs warm
+  light *= 1. + relief*mix(.022,.105,L.x) + slope*mix(.03,.10,L.x);
+  paper *= light;
+  vec3 col = mix(paper, (vec3(.105,.098,.086) + tooth*.8)*mix(vec3(.92,.97,1.05),vec3(1.38,1.28,1.08),L.x), ink*.965);
+  col += L.y*mix(vec3(.046,.042,.028), vec3(.070,.044,.010), late); // glare sits on ink and paper alike
+  col = mix(col, 1.-exp(-(col-.90)/.10)*.10, step(.90,col)); // the brightest paper rolls off, never clips
   o = vec4(col,1.);
 }`;
 
@@ -135,7 +154,9 @@ export function paper(canvas) {
   const sheet = program(FRAG, ['uRes', 'uCam', 'uDay', 'uInk', 'uLight']);
   gl.useProgram(sheet.p); gl.uniform1i(sheet.at.uInk, 0); gl.uniform1i(sheet.at.uLight, 1);
   texture(0);
-  const glow = texture(1), target = gl.createFramebuffer();
+  const glow = texture(1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const target = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, target);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, glow, 0);
   let w = 0, h = 0;
@@ -147,6 +168,7 @@ export function paper(canvas) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h);
       gl.useProgram(sun.p); gl.uniform2f(sun.at.uRes, w, h); gl.uniform1f(sun.at.uDay, day); gl.uniform1f(sun.at.uTime, time);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.activeTexture(gl.TEXTURE1); gl.generateMipmap(gl.TEXTURE_2D);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(sheet.p); gl.uniform2f(sheet.at.uRes, canvas.width, canvas.height); gl.uniform1f(sheet.at.uCam, cam); gl.uniform1f(sheet.at.uDay, day);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

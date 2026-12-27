@@ -1,5 +1,5 @@
-// PROTOTYPE, round 8. Question: with no beam, only sun spreading, scattering and bouncing,
-// and a single passage from left to right, does the light feel natural?
+// PROTOTYPE, round 9. Question: if the paper answers the light (relief, waves, warm edges,
+// scatter, passing cloud), does it stop looking like a pattern and start looking like sun?
 // Units: 1000 = one screen height. The page is plain native scroll; only the ink catches up.
 import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';
