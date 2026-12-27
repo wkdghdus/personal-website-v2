@@ -1,5 +1,5 @@
-// PROTOTYPE, round 9. Question: if the paper answers the light (relief, waves, warm edges,
-// scatter, passing cloud), does it stop looking like a pattern and start looking like sun?
+// PROTOTYPE, round 10. Question: with ink stained into the sheet and lit by the same sun,
+// do drawing and paper read as one thing?
 // Units: 1000 = one screen height. The page is plain native scroll; only the ink catches up.
 import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';

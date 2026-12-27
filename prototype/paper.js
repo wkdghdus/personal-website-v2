@@ -95,9 +95,13 @@ void main(){
   float unit = uRes.y/1000.;
   vec2 uv = px/uRes;
   vec2 P = px/unit + vec2(0.,uCam); // a place on the page, so the paper travels with the drawing
-  float ink = soak(wet(uInk,uv), P);
-  ink = max(ink, bleed(uInk,uv,7.*unit)*.07);
-  ink = max(ink, pool(uInk,uv,P,unit)*.9);
+  float sheet = fbm(P*.0040), grain = surface(P); // the sheet never lies quite flat
+  // the drawing lies on that same uneven sheet, and its edges catch on the grain
+  vec2 iuv = uv + (vec2(sheet-.5, fbm(P*.0040+17.)-.5)*7. + (vec2(n(P*.35),n(P*.35+60.))-.5)*1.3)*unit/uRes;
+  float ink = soak(wet(uInk,iuv), P);
+  ink = max(ink, bleed(uInk,iuv,7.*unit)*.07);
+  ink = max(ink, pool(uInk,iuv,P,unit)*.9);
+  ink *= 1. - .30*smoothstep(.62,1.02,grain); // the pen skips over the raised fibres
   vec3 paper = vec3(.929,.915,.877);
   float fibre = (n(P*vec2(.9,.25))-.5)*.010 + (n(P*vec2(.3,1.1)+50.)-.5)*.008;
   float tooth = (n(P*1.15)+n(P*.62+90.)-1.)*.022;
@@ -107,7 +111,7 @@ void main(){
   vec3 sky = mix(mix(vec3(.800,.812,.825), vec3(.755,.795,.830), early), vec3(.750,.728,.742), late);
   // light rakes across the sheet from the sun, so the paper's own relief shows in it
   vec2 c = (px-.5*uRes)/uRes.y, rake = normalize(c-SUN);
-  float sheet = fbm(P*.0040), slope = fbm(P*.0040+rake*.16)-sheet; // the sheet never lies quite flat
+  float slope = fbm(P*.0040+rake*.16)-sheet;
   float relief = surface(P+rake*.8)-surface(P-rake*.8);
   // a patch of sun bends where the paper rises and falls beneath it
   vec2 luv = gl_FragCoord.xy/uRes + vec2(slope, .6*(sheet-.5))*vec2(uRes.y/uRes.x,1.)*.030;
@@ -119,8 +123,10 @@ void main(){
   vec3 light = mix(sky, sun, lit);
   light *= mix(vec3(1.), vec3(1.022,1.002,.972), 4.*lit*(1.-lit)*.6); // the half-lit edge runs warm
   light *= 1. + relief*mix(.022,.105,L.x) + slope*mix(.03,.10,L.x);
-  paper *= light;
-  vec3 col = mix(paper, (vec3(.105,.098,.086) + tooth*.8)*mix(vec3(.92,.97,1.05),vec3(1.38,1.28,1.08),L.x), ink*.965);
+  // ink is a stain in the paper, so one light falls on both; sun shows through it, warm
+  vec3 stain = (vec3(.122,.113,.100) + (tooth+fibre)*1.2) * mix(vec3(1.), vec3(2.05,1.90,1.66), lit);
+  stain *= 1. + relief*mix(.12,.45,L.x);
+  vec3 col = mix(paper, stain, ink*.965) * light;
   col += L.y*mix(vec3(.046,.042,.028), vec3(.070,.044,.010), late); // glare sits on ink and paper alike
   col = mix(col, 1.-exp(-(col-.90)/.10)*.10, step(.90,col)); // the brightest paper rolls off, never clips
   o = vec4(col,1.);
