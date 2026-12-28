@@ -1,4 +1,4 @@
-// PROTOTYPE, round 15. Question: does the first screen hold up as plain paper, with only a pressed mark to say there is more?
+// PROTOTYPE, round 17. Question: does the name move from the page to the corner as one gesture?
 // Units: 1000 = one screen height. The page is plain native scroll; only the ink catches up.
 import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';
@@ -65,6 +65,7 @@ function readingPage(slug) {
 if (isHome) homePage(); else if (query.has('index')) indexPage(); else readingPage(query.get('read'));
 const home = document.getElementById('home');
 home.hidden = isHome;
+if (isHome) home.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); });
 function menu() {
   home.href = newest ? './?newest' : './';
   for (const a of document.querySelectorAll('nav span a')) a.search = a.search.replace('&newest', '') + (newest ? '&newest' : '');
@@ -183,10 +184,15 @@ function write(ctx, { text, x, y, size, face, clean }, p, fade) {
 function ink(ctx, scroll, cam, arrive, again) {
   const tip = TOP + (scroll + FOCUS - TOP) * smooth(again); // after a change of order the pen starts over from the top
   const written = (y) => Math.min(arrive, isHome && y > 1000 ? Math.min(again, Math.max(span(scroll + 960, y, y + 130), +(scroll > LENGTH - 5))) : 1);
+  const leaving = (row, a, b) => span(row.y - row.size * 0.4 - cam, a, b); // 1 until it nears the menu, then down to 0
+  if (isHome) { // the name leaves the page as it arrives in the corner
+    const there = 1 - leaving(letters[0], 90, 230);
+    home.style.opacity = there; home.hidden = !there;
+  }
   for (const row of letters) {
     if (row.y < cam - 20 || row.y - row.size > cam + 1000) continue;
     const p = written(row.y);
-    const fade = span(row.y - row.size * 0.4 - cam, 55, 100); // gone before it reaches the menu
+    const fade = isHome && row === letters[0] ? leaving(row, 90, 230) : leaving(row, 55, 100);
     if (p > 0 && fade > 0) write(ctx, row, p, fade);
   }
   if (mark && cam < mark.y - 60) drawPart(ctx, mark, Math.ceil(mark.pts.length * written(mark.y)));
