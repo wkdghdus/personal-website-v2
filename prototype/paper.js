@@ -74,7 +74,7 @@ out vec4 o;
 ${NOISE}
 // ink creeps into the paper: low values only take in the thirstiest fibres
 float soak(float a, vec2 P){ if(a < .004) return 0.; float t = fbm(P*.035)*.5 + n(P*.45)*.38; return smoothstep(t, t+.16, a); }
-float wet(sampler2D s, vec2 uv){ vec4 t=texture(s,uv); return t.a*(1.-t.r); }
+float wet(sampler2D s, vec2 uv){ vec4 t=texture(s,uv); return t.a*(1.-t.r)*(1.-t.b); }
 float bleed(sampler2D s, vec2 uv, float r){ float b=0.; for(int i=0;i<8;i++){ float k=float(i);
   vec2 d=vec2(cos(k*2.4),sin(k*2.4))*sqrt((k+.5)/8.)*r; b+=wet(s,uv+d/uRes); } return b/8.; }
 
@@ -102,6 +102,7 @@ void main(){
   ink = max(ink, bleed(uInk,iuv,7.*unit)*.07);
   ink = max(ink, pool(uInk,iuv,P,unit)*.9);
   ink *= 1. - .30*smoothstep(.62,1.02,grain); // the pen skips over the raised fibres
+  vec4 type = texture(uInk,uv); ink = max(ink, type.a*type.b); // small type is set in metal: clean, only lit
   vec3 paper = vec3(.929,.915,.877);
   float fibre = (n(P*vec2(.9,.25))-.5)*.010 + (n(P*vec2(.3,1.1)+50.)-.5)*.008;
   float tooth = (n(P*1.15)+n(P*.62+90.)-1.)*.022;
