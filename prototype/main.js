@@ -1,5 +1,4 @@
-// PROTOTYPE, round 11. Question: can the strands be the timeline, with every job, project and
-// post beside them, and still leave the page quiet? Placeholder content comes from the current site.
+// PROTOTYPE, round 13. Question: does the story read either way, oldest or newest first?
 // Units: 1000 = one screen height. The page is plain native scroll; only the ink catches up.
 import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';
@@ -20,17 +19,21 @@ const smooth = (x) => x * x * (3 - 2 * x);
 const main = document.getElementById('page');
 const query = new URLSearchParams(location.search);
 const isHome = !query.has('index') && !query.has('read');
-const href = (e) => `?read=${e.slug}`;
+let newest = query.has('newest'); // the order follows the reader from page to page
+const href = (e) => `?read=${e.slug}${newest ? '&newest' : ''}`;
+const inOrder = (list) => (newest ? [...list].reverse() : list);
 
-const years = [...new Set(entries.map((e) => e.start.slice(0, 4)))]
-  .map((year) => ({ year, entries: entries.filter((e) => e.start.startsWith(year)) }));
+let years;
 
 function homePage() {
-  const now = entries.at(-1);
+  const now = entries.at(-1), listed = inOrder(entries);
+  years = [...new Set(listed.map((e) => e.start.slice(0, 4)))]
+    .map((year) => ({ year, entries: listed.filter((e) => e.start.startsWith(year)) }));
   main.className = 'home';
   main.innerHTML = `<h1 class="ink">Luke Jang</h1>
     <p class="side left ink" data-y="690">Data, AI and machine learning. Own what you build.</p>
     <p class="side right" data-y="690"><a class="ink" href="${href(now)}">Now building ${now.title}</a></p>`
+    + `<div class="side left" id="order" role="group" aria-label="Order">${['Oldest first', 'Newest first'].map((words, i) => `<button class="ink" aria-pressed="${newest === !!i}">${words}</button>`).join('')}</div>`
     + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e, i) =>
       `<a class="entry side ${i % 2 ? 'left' : 'right'}" href="${href(e)}"><h2 class="ink">${e.title}</h2><p class="by ink">${e.by}, ${e.when}</p><p class="line ink">${e.line}</p></a>`).join('')).join('')
     + `<div class="end"><p class="ink">And then</p><p class="ink">went on.</p></div>
@@ -40,7 +43,7 @@ function homePage() {
 function indexPage() {
   main.className = 'sheet';
   main.innerHTML = '<h1 class="ink">Index</h1>' + ['Work', 'Projects', 'Writing'].map((kind) => `<h2 class="ink">${kind}</h2>`
-    + entries.filter((e) => e.kind === kind).map((e) => `<a class="row" href="${href(e)}"><span class="ink">${e.title}</span><span class="ink">${e.when}</span></a>`).join('')).join('');
+    + inOrder(entries.filter((e) => e.kind === kind)).map((e) => `<a class="row" href="${href(e)}"><span class="ink">${e.title}</span><span class="ink">${e.when}</span></a>`).join('')).join('');
 }
 
 function readingPage(slug) {
@@ -56,7 +59,13 @@ function readingPage(slug) {
 }
 
 if (isHome) homePage(); else if (query.has('index')) indexPage(); else readingPage(query.get('read'));
-document.getElementById('home').hidden = isHome;
+const home = document.getElementById('home');
+home.hidden = isHome;
+function menu() {
+  home.href = newest ? './?newest' : './';
+  for (const a of document.querySelectorAll('nav span a')) a.search = a.search.replace('&newest', '') + (newest ? '&newest' : '');
+}
+menu();
 
 // ---- The strands and drawings, laid out around the words
 const STRANDS = [
@@ -67,7 +76,7 @@ const STRANDS = [
   { w: 1.7, at: 29, wave: 690, phase: 0.8, reach: 1.2, late: 40, peel: 46 },
 ];
 const chairArt = { ...chair(), scale: 0.56 }, crowArt = { ...crow(), scale: 0.82 }, walkerArt = { ...walker(), scale: 0.6 };
-let scenes = [], LENGTH = 0, letters = [];
+let scenes = [], LENGTH = 0, letters = [], mark = null;
 
 // One path per strand: out of the last drawing, down beside the words, and on into the next
 function strand({ w, at, wave, phase, reach, late, peel }, i, from, meet, startX, scene, width, lane) {
@@ -87,13 +96,15 @@ function layHome(u) {
   const narrow = innerWidth < 820, half = innerWidth / u / 2;
   main.style.setProperty('--col', `${narrow ? innerWidth / 2 + 88 * u - 22 : Math.min(330, innerWidth / 2 - 255 * u - 28)}px`);
   const put = (el, y) => { el.style.top = `${y * u}px`; return y + el.offsetHeight / u; };
-  main.querySelectorAll('[data-y]').forEach((el, i) => put(el, narrow ? 830 + i * 85 : +el.dataset.y));
+  main.querySelectorAll('[data-y]').forEach((el, i) => put(el, narrow ? 680 + i * 85 : +el.dataset.y));
   const yearEls = main.querySelectorAll('.year'), entryEls = [...main.querySelectorAll('.entry')];
   reseed(7);
-  let from = 600, startX = narrow ? [-50, -95, -10, -140, 30] : [0, -120, 90, -200, 190], y = narrow ? 1200 : 1080;
+  let from = 600, startX = narrow ? [-170, -190, -160, -205, -185] : [0, -120, 90, -200, 190], y = narrow ? 835 : 820;
   scenes = years.map((group, g) => {
     // words first: each side of the strands fills on its own, and the drawing waits for both
-    let left = put(yearEls[g], y) + 90, right = y + 10, last = y;
+    let left = put(yearEls[g], y) + 90;
+    if (g === 0) left = put(document.getElementById('order'), left - 72) + 90;
+    let right = y + 10, last = y;
     for (const el of entryEls.splice(0, group.entries.length)) {
       if (narrow) { last = left = put(el, left) + 110; continue; }
       const isLeft = el.classList.contains('left'), top = Math.max(isLeft ? left : right, last + 150);
@@ -126,10 +137,15 @@ function readLetters(u) {
       range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
       const r = range.getClientRects()[0], row = rows.at(-1);
       if (row && Math.abs(row.top - r.top) < 3) row.text += (/\s/.test(node.data[word.index - 1]) ? ' ' : '') + word[0];
-      else rows.push({ top: r.top, text: word[0], x: (r.left - innerWidth / 2) / u, y: (r.top - base.top + ascent) / u, size: size / u, face, clean: !css.fontFamily.includes('IM Fell') });
+      else rows.push({ top: r.top, text: word[0], x: (r.left - innerWidth / 2) / u, y: (r.top - base.top + ascent) / u, size: size / u, face, clean: !css.fontFamily.includes('IM Fell'), flips: isHome && !el.closest('h1, [data-y]') });
     }
     return rows;
   });
+  const chosen = main.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
+  if (chosen) { // a stroke of the pen under the order being read
+    const a = (chosen.left - innerWidth / 2) / u, b = a + chosen.width / u, y = (chosen.bottom - base.top) / u - 5;
+    mark = pull([[a - 5, y + 2], [a + (b - a) * 0.4, y - 1], [b + 7, y + 1]], { w: 4.2 });
+  }
 }
 
 function write(ctx, { text, x, y, size, face, clean }, p, fade) {
@@ -147,14 +163,16 @@ function write(ctx, { text, x, y, size, face, clean }, p, fade) {
   ctx.globalAlpha = 1; ctx.fillStyle = '#000';
 }
 
-function ink(ctx, scroll, cam, arrive) {
-  const tip = Math.max(scroll + FOCUS, 600 + 110 * span(arrive, 0.6, 1));
+function ink(ctx, scroll, cam, arrive, again) {
+  const reach = Math.max(scroll + FOCUS, 600 + 110 * span(arrive, 0.6, 1));
+  const tip = 600 + (reach - 600) * smooth(again); // after a change of order the pen starts over from the top
   for (const row of letters) {
     if (row.y < cam - 20 || row.y - row.size > cam + 1000) continue;
-    const p = Math.min(arrive, isHome && row.y > 1000 ? Math.max(span(scroll + 960, row.y, row.y + 130), +(scroll > LENGTH - 5)) : 1);
+    const p = Math.min(arrive, row.flips ? again : 1, isHome && row.y > 1000 ? Math.max(span(scroll + 960, row.y, row.y + 130), +(scroll > LENGTH - 5)) : 1);
     const fade = span(row.y - row.size * 0.4 - cam, 55, 100); // gone before it reaches the menu
     if (p > 0 && fade > 0) write(ctx, row, p, fade);
   }
+  if (mark && cam < 1000) drawPart(ctx, mark, Math.ceil(mark.pts.length * Math.min(again, span(arrive, 0.6, 1))));
   for (const s of scenes) {
     if (cam + 1000 < s.top || cam > s.feet + 100) continue;
     const u = tip - s.meet; // how far the page has moved since the strands got here
@@ -182,6 +200,18 @@ function resize() {
   lastKey = '';
 }
 
+let turned = -Infinity;
+function turn(e) {
+  if (e.target.getAttribute('aria-pressed') !== 'false') return;
+  newest = !newest;
+  history.replaceState(null, '', newest ? '?newest' : location.pathname);
+  homePage(); menu(); resize(); listen();
+  main.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  turned = performance.now();
+}
+function listen() { document.getElementById('order')?.addEventListener('click', turn); }
+listen();
+
 let start, inkAt = null, before = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -190,14 +220,15 @@ function frame(now) {
   inkAt = inkAt === null || still ? at : inkAt + (at - inkAt) * (1 - Math.exp(-dt / 190));
   if (Math.abs(at - inkAt) < 0.05) inkAt = at;
   const arrive = still ? 1 : isHome ? span(now - start, 300, 3400) : span(now - start, 0, 700);
-  const key = [at, inkAt, arrive].join();
+  const again = still ? 1 : span(now - turned, 0, 1100);
+  const key = [at, inkAt, arrive, again].join();
   const k = view.height / 1000;
   const cam = Math.round(at * k) / k; // whole pixels, so the paper grain never shimmers
   if (key !== lastKey) {
     lastKey = key;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, view.width, view.height);
     ctx.setTransform(k, 0, 0, k, view.width / 2, -cam * k);
-    ink(ctx, inkAt, cam, arrive);
+    ink(ctx, inkAt, cam, arrive, again);
     page.ink(ctx.canvas);
   }
   page.light(cam, at / LENGTH, still ? 12 : 12 + now / 1000, isHome ? 1 : 0.25);
