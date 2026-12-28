@@ -24,6 +24,8 @@ let newest = query.has('newest'); // the order follows the reader from page to p
 const href = (e) => `?read=${e.slug}${newest ? '&newest' : ''}`;
 const inOrder = (list) => (newest ? [...list].reverse() : list);
 
+const credit = (e) => `<div class="by"><p class="ink">${e.by}</p><p class="ink">${e.when}</p></div>`; // what it was, then when
+
 let years;
 
 function homePage() {
@@ -32,12 +34,12 @@ function homePage() {
     .map((year) => ({ year, entries: listed.filter((e) => e.start.startsWith(year)) }));
   main.className = 'home';
   main.innerHTML = `<h1 class="ink">Luke Jang</h1>
-    <p class="side left tag ink">Data, AI and machine learning. Own what you build.</p>
-    <div class="side right roles"><p class="ink">CS at Western University</p><p><span class="ink">Prev. Data Engineer at TD,</span> <span class="ink">AI Platform / TD Data</span></p></div>
+    <div class="side left tag"><p class="ink">Data, AI and ML</p><p class="ink">Own what you build</p></div>
+    <div class="side right roles"><p class="ink">CS at Western University</p><p class="ink">Previously Data Engineer at TD</p></div>
     <p class="press">Scroll down</p>`
     + `<div class="side left" id="order" role="group" aria-label="Order">${['Oldest first', 'Newest first'].map((words, i) => `<button class="ink" aria-pressed="${newest === !!i}">${words}</button>`).join('')}</div>`
     + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e) =>
-      `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2><p class="by ink">${e.by}, ${e.when}</p><p class="line ink">${e.line}</p></a>`).join('')).join('')
+      `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2>${credit(e)}<p class="line ink">${e.line}</p></a>`).join('')).join('')
     + `<div class="end"><p class="ink">And then</p><p class="ink">went on.</p></div>
     <p class="links"><a class="ink" href="https://github.com/wkdghdus">GitHub</a> <a class="ink" href="https://www.linkedin.com/in/hoyeonjang/">LinkedIn</a> <a class="ink" href="https://medium.com/@h.lukejang">Medium</a></p>`;
 }
@@ -54,7 +56,7 @@ function readingPage(slug) {
   main.className = 'sheet';
   if (!e) { main.innerHTML = `<h1 class="ink">${placeholder}</h1><div class="by"></div><div class="body"><p class="ink">This page is a placeholder for now.</p></div>`; return; }
   const link = (x, words) => x ? `<a class="ink" href="${href(x)}">${words}: ${x.title}</a>` : '<span></span>';
-  main.innerHTML = `<h1 class="ink">${e.title}</h1><p class="by ink">${e.by}, ${e.when}</p>
+  main.innerHTML = `<h1 class="ink">${e.title}</h1>${credit(e)}
     <div class="body">${e.body.map((p) => `<p class="ink">${p}</p>`).join('')}</div>
     ${e.link ? `<p><a class="ink" href="${e.link}">See the code on GitHub</a></p>` : ''}
     <div class="next">${link(entries[i - 1], 'Before')}${link(entries[i + 1], 'After')}</div>`;
@@ -98,7 +100,7 @@ function layHome(u) {
   const narrow = innerWidth < 820, half = innerWidth / u / 2;
   main.style.setProperty('--col', `${narrow ? innerWidth / 2 + 88 * u - 22 : Math.min(330, innerWidth / 2 - 255 * u - 28)}px`);
   const put = (el, y) => { el.style.top = `${y * u}px`; return y + el.offsetHeight / u; };
-  const tagEnd = put(main.querySelector('.tag'), narrow ? 600 : 690);
+  const tagEnd = put(main.querySelector('.tag'), narrow ? 650 : 690);
   put(main.querySelector('.roles'), narrow ? tagEnd + 18 : 690);
   const yearEls = main.querySelectorAll('.year'), entryEls = [...main.querySelectorAll('.entry')];
   reseed(7);
