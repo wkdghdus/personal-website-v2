@@ -34,8 +34,8 @@ function homePage() {
     <p class="side left ink" data-y="690">Data, AI and machine learning. Own what you build.</p>
     <p class="side right" data-y="690"><a class="ink" href="${href(now)}">Now building ${now.title}</a></p>`
     + `<div class="side left" id="order" role="group" aria-label="Order">${['Oldest first', 'Newest first'].map((words, i) => `<button class="ink" aria-pressed="${newest === !!i}">${words}</button>`).join('')}</div>`
-    + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e, i) =>
-      `<a class="entry side ${i % 2 ? 'left' : 'right'}" href="${href(e)}"><h2 class="ink">${e.title}</h2><p class="by ink">${e.by}, ${e.when}</p><p class="line ink">${e.line}</p></a>`).join('')).join('')
+    + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e) =>
+      `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2><p class="by ink">${e.by}, ${e.when}</p><p class="line ink">${e.line}</p></a>`).join('')).join('')
     + `<div class="end"><p class="ink">And then</p><p class="ink">went on.</p></div>
     <p class="links"><a class="ink" href="https://github.com/wkdghdus">GitHub</a> <a class="ink" href="https://www.linkedin.com/in/hoyeonjang/">LinkedIn</a> <a class="ink" href="https://medium.com/@h.lukejang">Medium</a></p>`;
 }
