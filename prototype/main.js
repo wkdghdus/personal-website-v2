@@ -97,7 +97,8 @@ function strand({ w, at, wave, phase, reach, late, peel }, i, from, meet, startX
 }
 
 function layHome(u) {
-  const narrow = innerWidth < 820, half = innerWidth / u / 2;
+  const narrow = matchMedia('(max-width: 959px), (max-aspect-ratio: 5/4)').matches, // same as page.css
+     half = innerWidth / u / 2;
   main.style.setProperty('--col', `${narrow ? innerWidth / 2 + 88 * u - 22 : Math.min(330, innerWidth / 2 - 255 * u - 28)}px`);
   const put = (el, y) => { el.style.top = `${y * u}px`; return y + el.offsetHeight / u; };
   const tagEnd = put(main.querySelector('.tag'), narrow ? 650 : 690);
