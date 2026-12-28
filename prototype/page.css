@@ -32,6 +32,9 @@ nav span a { margin-left: 14px; }
 .side { width: var(--col); }
 .left { right: calc(50% + 255 * var(--u)); }
 .right { left: calc(50% + 255 * var(--u)); }
+.home .roles { width: calc(50% - 255 * var(--u) - 28px); }
+.roles span { white-space: nowrap; }
+.press { left: 50%; top: calc(905 * var(--u)); transform: translateX(-50%); font-size: 30px; line-height: 1.2; letter-spacing: .5px; white-space: nowrap; color: transparent; }
 .year { font-size: calc(84 * var(--u)); line-height: 1; }
 .entry { display: block; }
 .entry h2 { font-size: 30px; line-height: 1.15; }
@@ -58,6 +61,8 @@ p.side { text-wrap: balance; }
   nav { padding: 8px 12px; font-size: 19px; }
   nav span a { margin-left: 2px; }
   .home h1 { left: 0; right: 0; text-align: center; font-size: 19vw; }
+  .home .roles { width: var(--col); }
+  .press { top: calc(925 * var(--u)); font-size: 27px; }
   .left, .right { left: calc(50% - 88 * var(--u)); right: auto; }
   .entry h2 { font-size: 25px; }
   .entry .by { font-size: 19px; }
