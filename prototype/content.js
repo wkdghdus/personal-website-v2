@@ -116,7 +116,7 @@ export const entries = [
   {
     "slug": "td-bank-data-engineer",
     "kind": "Work",
-    "title": "TD Bank, Dev-Sec-Ops",
+    "title": "TD Bank, TD Data",
     "by": "Data Engineer Intern",
     "start": "2026-05",
     "when": "May 2026 to Aug 2026",
