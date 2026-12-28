@@ -7,7 +7,7 @@ import { pull, draw, drawPart, reseed } from './pen.js';
 import { chair, crow, walker } from './drawings.js';
 import { entries } from './content.js';
 
-const FONT = '"IM Fell Double Pica"';
+const FONT = '"IM Fell Double Pica"'; // the name and the years, in rough ink; all other type is printed clean
 const FOCUS = 560; // the pen tips stay near this height on screen
 const DROP = 532; // from where the strands reach a drawing down to its feet
 const REST = 760; // where the last drawing's feet settle on screen
@@ -118,32 +118,33 @@ function readLetters(u) {
   const probe = document.createElement('canvas').getContext('2d'), range = document.createRange();
   const base = main.getBoundingClientRect();
   letters = [...main.querySelectorAll('.ink')].flatMap((el) => {
-    const node = el.firstChild, size = parseFloat(getComputedStyle(el).fontSize), rows = [];
-    probe.font = `${size}px ${FONT}`;
+    const node = el.firstChild, css = getComputedStyle(el), size = parseFloat(css.fontSize), rows = [];
+    const face = `${css.fontWeight} SIZE ${css.fontFamily}`;
+    probe.font = face.replace('SIZE', css.fontSize);
     const ascent = probe.measureText('x').fontBoundingBoxAscent;
     for (const word of node.data.matchAll(/[^\s-]+-*|-+/g)) { // a line may also break after a hyphen
       range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
       const r = range.getClientRects()[0], row = rows.at(-1);
       if (row && Math.abs(row.top - r.top) < 3) row.text += (/\s/.test(node.data[word.index - 1]) ? ' ' : '') + word[0];
-      else rows.push({ top: r.top, text: word[0], x: (r.left - innerWidth / 2) / u, y: (r.top - base.top + ascent) / u, size: size / u });
+      else rows.push({ top: r.top, text: word[0], x: (r.left - innerWidth / 2) / u, y: (r.top - base.top + ascent) / u, size: size / u, face, clean: !css.fontFamily.includes('IM Fell') });
     }
     return rows;
   });
 }
 
-function write(ctx, { text, x, y, size }, p, fade) {
-  ctx.font = `${size}px ${FONT}`;
+function write(ctx, { text, x, y, size, face, clean }, p, fade) {
+  ctx.font = face.replace('SIZE', `${size}px`);
+  ctx.fillStyle = clean ? '#00f' : '#000'; // blue tells the paper to leave these letters alone
   ctx.globalAlpha = fade;
   if (p >= 1) {
     ctx.fillText(text, x, y);
-    if (size < 32) { ctx.lineWidth = 0.75; ctx.strokeText(text, x, y); } // small type needs more ink to survive the paper
-    ctx.globalAlpha = 1; return;
+    ctx.globalAlpha = 1; ctx.fillStyle = '#000'; return;
   }
   [...text].forEach((ch, i) => {
     ctx.globalAlpha = fade * clamp(p * 1.9 - (i / text.length) * 0.9);
     ctx.fillText(ch, x + ctx.measureText(text.slice(0, i + 1)).width - ctx.measureText(ch).width, y);
   });
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; ctx.fillStyle = '#000';
 }
 
 function ink(ctx, scroll, cam, arrive) {
@@ -201,7 +202,7 @@ function frame(now) {
   }
   page.light(cam, at / LENGTH, still ? 12 : 12 + now / 1000, isHome ? 1 : 0.25);
 }
-document.fonts.load(`100px ${FONT}`).then(() => {
+Promise.all([FONT, getComputedStyle(document.body).fontFamily].map((f) => document.fonts.load(`20px ${f}`))).then(() => {
   addEventListener('resize', resize); resize();
   start = performance.now(); requestAnimationFrame(frame);
 });
