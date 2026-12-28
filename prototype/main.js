@@ -1,4 +1,4 @@
-// PROTOTYPE, round 13. Question: does the story read either way, oldest or newest first?
+// PROTOTYPE, round 15. Question: does the first screen hold up as plain paper, with only a pressed mark to say there is more?
 // Units: 1000 = one screen height. The page is plain native scroll; only the ink catches up.
 import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';
@@ -7,6 +7,7 @@ import { chair, crow, walker } from './drawings.js';
 import { entries } from './content.js';
 
 const FONT = '"IM Fell Double Pica"'; // the name and the years, in rough ink; all other type is printed clean
+const TOP = 1050; // the pen first touches the paper here, below the opening screen
 const FOCUS = 560; // the pen tips stay near this height on screen
 const DROP = 532; // from where the strands reach a drawing down to its feet
 const REST = 760; // where the last drawing's feet settle on screen
@@ -26,13 +27,14 @@ const inOrder = (list) => (newest ? [...list].reverse() : list);
 let years;
 
 function homePage() {
-  const now = entries.at(-1), listed = inOrder(entries);
+  const listed = inOrder(entries);
   years = [...new Set(listed.map((e) => e.start.slice(0, 4)))]
     .map((year) => ({ year, entries: listed.filter((e) => e.start.startsWith(year)) }));
   main.className = 'home';
   main.innerHTML = `<h1 class="ink">Luke Jang</h1>
-    <p class="side left ink" data-y="690">Data, AI and machine learning. Own what you build.</p>
-    <p class="side right" data-y="690"><a class="ink" href="${href(now)}">Now building ${now.title}</a></p>`
+    <p class="side left tag ink">Data, AI and machine learning. Own what you build.</p>
+    <div class="side right roles"><p class="ink">CS at Western University</p><p><span class="ink">Prev. Data Engineer at TD,</span> <span class="ink">AI Platform / TD Data</span></p></div>
+    <p class="press">Scroll down</p>`
     + `<div class="side left" id="order" role="group" aria-label="Order">${['Oldest first', 'Newest first'].map((words, i) => `<button class="ink" aria-pressed="${newest === !!i}">${words}</button>`).join('')}</div>`
     + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e) =>
       `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2><p class="by ink">${e.by}, ${e.when}</p><p class="line ink">${e.line}</p></a>`).join('')).join('')
@@ -96,10 +98,12 @@ function layHome(u) {
   const narrow = innerWidth < 820, half = innerWidth / u / 2;
   main.style.setProperty('--col', `${narrow ? innerWidth / 2 + 88 * u - 22 : Math.min(330, innerWidth / 2 - 255 * u - 28)}px`);
   const put = (el, y) => { el.style.top = `${y * u}px`; return y + el.offsetHeight / u; };
-  main.querySelectorAll('[data-y]').forEach((el, i) => put(el, narrow ? 680 + i * 85 : +el.dataset.y));
+  const tagEnd = put(main.querySelector('.tag'), narrow ? 600 : 690);
+  put(main.querySelector('.roles'), narrow ? tagEnd + 18 : 690);
   const yearEls = main.querySelectorAll('.year'), entryEls = [...main.querySelectorAll('.entry')];
   reseed(7);
-  let from = 600, startX = narrow ? [-170, -190, -160, -205, -185] : [0, -120, 90, -200, 190], y = narrow ? 835 : 820;
+  const lane = narrow ? 34 + 30 - half + 6 : 0;
+  let from = TOP, startX = STRANDS.map((k) => lane - k.at), y = 1130; // the first screen is left to the name
   scenes = years.map((group, g) => {
     // words first: each side of the strands fills on its own, and the drawing waits for both
     let left = put(yearEls[g], y) + 90;
@@ -112,9 +116,9 @@ function layHome(u) {
       if (isLeft) left = bottom + 110; else right = bottom + 110;
     }
     const art = g === years.length - 1 ? walkerArt : [chairArt, crowArt][g % 2];
-    const meet = Math.max(left, right, from + 780) + (narrow ? 250 : 130);
+    const meet = Math.max(left, right, y + 480) + (narrow ? 250 : 130);
     const s = { ...art, top: from, meet, feet: meet + DROP };
-    s.lines = STRANDS.map((k, i) => strand(k, i, from, meet, startX[i], s, narrow ? 34 : 165, narrow ? 34 + 30 - half + 6 : 0));
+    s.lines = STRANDS.map((k, i) => strand(k, i, from, meet, startX[i], s, narrow ? 34 : 165, lane));
     from = s.feet - 6; startX = narrow ? [0, -80, 60, -120, 110] : [0, -150, 120, -260, 230]; y = s.feet + (narrow ? 330 : 300);
     return s;
   });
@@ -137,15 +141,25 @@ function readLetters(u) {
       range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
       const r = range.getClientRects()[0], row = rows.at(-1);
       if (row && Math.abs(row.top - r.top) < 3) row.text += (/\s/.test(node.data[word.index - 1]) ? ' ' : '') + word[0];
-      else rows.push({ top: r.top, text: word[0], x: (r.left - innerWidth / 2) / u, y: (r.top - base.top + ascent) / u, size: size / u, face, clean: !css.fontFamily.includes('IM Fell'), flips: isHome && !el.closest('h1, [data-y]') });
+      else rows.push({ top: r.top, text: word[0], x: (r.left - innerWidth / 2) / u, y: (r.top - base.top + ascent) / u, size: size / u, face, clean: !css.fontFamily.includes('IM Fell') });
     }
     return rows;
   });
   const chosen = main.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
   if (chosen) { // a stroke of the pen under the order being read
     const a = (chosen.left - innerWidth / 2) / u, b = a + chosen.width / u, y = (chosen.bottom - base.top) / u - 5;
-    mark = pull([[a - 5, y + 2], [a + (b - a) * 0.4, y - 1], [b + 7, y + 1]], { w: 4.2 });
+    mark = { y, ...pull([[a - 5, y + 2], [a + (b - a) * 0.4, y - 1], [b + 7, y + 1]], { w: 4.2 }) };
   }
+}
+
+// The one line with no ink in it: only its shape goes to the paper, which sinks it into the surface
+function press(u, d) {
+  const el = main.querySelector('.press'), css = getComputedStyle(el), r = el.getBoundingClientRect(), pad = 12;
+  const c = document.createElement('canvas'), k = c.getContext('2d');
+  c.width = (r.width + pad * 2) * d; c.height = (r.height + pad * 2) * d;
+  k.scale(d, d); k.font = `${css.fontSize} ${css.fontFamily}`; k.letterSpacing = css.letterSpacing; k.textBaseline = 'middle';
+  k.fillText(el.textContent, pad, pad + r.height / 2);
+  page.press(c, [r.left - pad, r.top + scrollY - pad, r.width + pad * 2, r.height + pad * 2].map((v) => v / u));
 }
 
 function write(ctx, { text, x, y, size, face, clean }, p, fade) {
@@ -164,15 +178,15 @@ function write(ctx, { text, x, y, size, face, clean }, p, fade) {
 }
 
 function ink(ctx, scroll, cam, arrive, again) {
-  const reach = Math.max(scroll + FOCUS, 600 + 110 * span(arrive, 0.6, 1));
-  const tip = 600 + (reach - 600) * smooth(again); // after a change of order the pen starts over from the top
+  const tip = TOP + (scroll + FOCUS - TOP) * smooth(again); // after a change of order the pen starts over from the top
+  const written = (y) => Math.min(arrive, isHome && y > 1000 ? Math.min(again, Math.max(span(scroll + 960, y, y + 130), +(scroll > LENGTH - 5))) : 1);
   for (const row of letters) {
     if (row.y < cam - 20 || row.y - row.size > cam + 1000) continue;
-    const p = Math.min(arrive, row.flips ? again : 1, isHome && row.y > 1000 ? Math.max(span(scroll + 960, row.y, row.y + 130), +(scroll > LENGTH - 5)) : 1);
+    const p = written(row.y);
     const fade = span(row.y - row.size * 0.4 - cam, 55, 100); // gone before it reaches the menu
     if (p > 0 && fade > 0) write(ctx, row, p, fade);
   }
-  if (mark && cam < 1000) drawPart(ctx, mark, Math.ceil(mark.pts.length * Math.min(again, span(arrive, 0.6, 1))));
+  if (mark && cam < mark.y - 60) drawPart(ctx, mark, Math.ceil(mark.pts.length * written(mark.y)));
   for (const s of scenes) {
     if (cam + 1000 < s.top || cam > s.feet + 100) continue;
     const u = tip - s.meet; // how far the page has moved since the strands got here
@@ -195,7 +209,7 @@ function resize() {
   const d = Math.min(devicePixelRatio, 2), u = innerHeight / 1000;
   for (const c of [view, ctx.canvas]) { c.width = innerWidth * d; c.height = innerHeight * d; }
   document.documentElement.style.setProperty('--u', `${u}px`);
-  if (isHome) layHome(u); else LENGTH = Math.max(1, main.offsetHeight / u - 1000);
+  if (isHome) { layHome(u); press(u, d); } else LENGTH = Math.max(1, main.offsetHeight / u - 1000);
   readLetters(u);
   lastKey = '';
 }
