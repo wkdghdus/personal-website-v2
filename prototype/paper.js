@@ -67,7 +67,8 @@ void main(){
 
 const FRAG = `#version 300 es
 precision highp float;
-uniform sampler2D uInk, uLight;
+uniform sampler2D uInk, uLight, uPress;
+uniform vec4 uBox; // where the pressed lettering lies on the page: left, top, width, height
 uniform vec2 uRes;
 uniform float uCam, uDay, uWave; // uWave: how far ink strays with the sheet, less for long reading
 out vec4 o;
@@ -89,6 +90,9 @@ float pool(sampler2D s, vec2 uv, vec2 P, float unit){
 
 // the surface of the sheet: fine tooth, and longer fibres lying across it
 float surface(vec2 P){ return n(P*.62)*.55 + n(P*1.25+31.)*.30 + n(P*vec2(.13,.62)+7.)*.45; }
+// how far the sheet has been pushed down here, with the soft shoulder that thick paper leaves
+float dent(vec2 P){ float s=0.; for(int i=0;i<10;i++){ float k=float(i);
+  s += texture(uPress,(P+vec2(cos(k*2.4),sin(k*2.4))*sqrt((k+.5)/10.)*1.1-uBox.xy)/uBox.zw).a; } return s/10.; }
 vec2 lightAt(vec2 uv){ return texture(uLight, uv).rg*vec2(1.,1.5); }
 void main(){
   vec2 px = vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y);
@@ -124,6 +128,11 @@ void main(){
   vec3 light = mix(sky, sun, lit);
   light *= mix(vec3(1.), vec3(1.022,1.002,.972), 4.*lit*(1.-lit)*.6); // the half-lit edge runs warm
   light *= 1. + relief*mix(.022,.105,L.x) + slope*mix(.03,.10,L.x);
+  vec2 b = (P-uBox.xy)/uBox.zw;
+  if(b.x > 0. && b.y > 0. && b.x < 1. && b.y < 1.){ // the wall nearest the sun falls in shade, the far one catches it
+    float wall = dent(P+rake*1.3)-dent(P-rake*1.3);
+    light *= 1. - wall*mix(.16,.24,L.x) - dent(P)*.035;
+  }
   // ink is a stain in the paper, so one light falls on both; sun shows through it, warm
   vec3 stain = (vec3(.122,.113,.100) + (tooth+fibre)*1.2) * mix(vec3(1.), vec3(2.05,1.90,1.66), lit);
   stain *= 1. + relief*mix(.12,.45,L.x);
@@ -158,9 +167,9 @@ export function paper(canvas) {
     return t;
   };
   const sun = program(LIGHT, ['uRes', 'uDay', 'uTime']);
-  const sheet = program(FRAG, ['uRes', 'uCam', 'uDay', 'uWave', 'uInk', 'uLight']);
-  gl.useProgram(sheet.p); gl.uniform1i(sheet.at.uInk, 0); gl.uniform1i(sheet.at.uLight, 1);
-  texture(0);
+  const sheet = program(FRAG, ['uRes', 'uCam', 'uDay', 'uWave', 'uInk', 'uLight', 'uPress', 'uBox']);
+  gl.useProgram(sheet.p); gl.uniform1i(sheet.at.uInk, 0); gl.uniform1i(sheet.at.uLight, 1); gl.uniform1i(sheet.at.uPress, 2);
+  texture(0); texture(2);
   const glow = texture(1);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   const target = gl.createFramebuffer();
@@ -169,6 +178,10 @@ export function paper(canvas) {
   let w = 0, h = 0;
   return {
     ink(source) { gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); },
+    press(source, box) {
+      gl.activeTexture(gl.TEXTURE2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      gl.useProgram(sheet.p); gl.uniform4f(sheet.at.uBox, ...box);
+    },
     light(cam, day, time, wave) {
       const W = Math.ceil(canvas.width / LIGHT_SCALE), H = Math.ceil(canvas.height / LIGHT_SCALE);
       if (W !== w || H !== h) { [w, h] = [W, H]; gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
