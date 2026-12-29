@@ -1,10 +1,13 @@
-// PROTOTYPE, round 17. Question: does the name move from the page to the corner as one gesture?
+// PROTOTYPE, round 18. Question: can three résumés and an about page live on the same paper and still be quick to read?
 // Units: 1000 = one screen height. The page is plain native scroll; only the ink catches up.
 import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';
 import { pull, draw, drawPart, reseed } from './pen.js';
 import { chair, crow, walker } from './drawings.js';
 import { entries } from './content.js';
+import swe from './resumes/swe.md?raw';
+import data from './resumes/data.md?raw';
+import aiMl from './resumes/ai-ml.md?raw';
 
 const FONT = '"IM Fell Double Pica"'; // the name and the years, in rough ink; all other type is printed clean
 const TOP = 1050; // the pen first touches the paper here, below the opening screen
@@ -26,6 +29,8 @@ const inOrder = (list) => (newest ? [...list].reverse() : list);
 
 const credit = (e) => `<div class="by"><p class="ink">${e.by}</p><p class="ink">${e.when}</p></div>`; // what it was, then when
 
+const choice = (label, options, chosen) => `<div class="choice" role="group" aria-label="${label}">${options.map(([value, words]) => `<button class="ink" value="${value}" aria-pressed="${value === chosen}">${words}</button>`).join('')}</div>`;
+
 let years;
 
 function homePage() {
@@ -37,7 +42,7 @@ function homePage() {
     <div class="side left tag"><p class="ink">Data, AI and ML</p><p class="ink">Own what you build</p></div>
     <div class="side right roles"><p class="ink">CS at Western University</p><p class="ink">Previously Data Engineer at TD</p></div>
     <p class="press">Scroll down</p>`
-    + `<div class="side left" id="order" role="group" aria-label="Order">${['Oldest first', 'Newest first'].map((words, i) => `<button class="ink" aria-pressed="${newest === !!i}">${words}</button>`).join('')}</div>`
+    + `<div class="side left" id="order">${choice('Order', [['', 'Oldest first'], ['newest', 'Newest first']], newest ? 'newest' : '')}</div>`
     + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e) =>
       `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2>${credit(e)}<p class="line ink">${e.line}</p></a>`).join('')).join('')
     + `<div class="end"><p class="ink">And then</p><p class="ink">went on.</p></div>
@@ -52,9 +57,7 @@ function indexPage() {
 
 function readingPage(slug) {
   const i = entries.findIndex((e) => e.slug === slug), e = entries[i];
-  const placeholder = { about: 'About', resume: 'Résumé' }[slug];
   main.className = 'sheet';
-  if (!e) { main.innerHTML = `<h1 class="ink">${placeholder}</h1><div class="by"></div><div class="body"><p class="ink">This page is a placeholder for now.</p></div>`; return; }
   const link = (x, words) => x ? `<a class="ink" href="${href(x)}">${words}: ${x.title}</a>` : '<span></span>';
   main.innerHTML = `<h1 class="ink">${e.title}</h1>${credit(e)}
     <div class="body">${e.body.map((p) => `<p class="ink">${p}</p>`).join('')}</div>
@@ -62,7 +65,41 @@ function readingPage(slug) {
     <div class="next">${link(entries[i - 1], 'Before')}${link(entries[i + 1], 'After')}</div>`;
 }
 
-if (isHome) homePage(); else if (query.has('index')) indexPage(); else readingPage(query.get('read'));
+// Each résumé is a plain text file in resumes/: ## section, ### role or [project](its page here), - point, **bold**
+const RESUMES = [['swe', 'SWE', swe], ['data', 'Data', data], ['ai-ml', 'AI/ML', aiMl]];
+let resume = query.get('for') ?? 'swe';
+const inked = (text) => text.split('**').map((t, i) => t && (i % 2 ? `<b class="ink">${t}</b>` : `<span class="ink">${t}</span>`)).join('');
+
+function resumeBlock(block) {
+  const lines = block.split('\n');
+  if (block.startsWith('## ')) return `<h2 class="ink">${block.slice(3)}</h2>`;
+  if (!block.startsWith('### ')) return lines.map((l) => `<p class="plain">${inked(l)}</p>`).join('');
+  const [, title, slug] = lines[0].match(/^### \[?([^\]]+)\]?(?:\((.+)\))?$/);
+  const points = lines.filter((l) => l.startsWith('- '));
+  return `<h3>${slug ? `<a class="ink" href="${href({ slug })}">${title}</a>` : `<span class="ink">${title}</span>`}</h3>
+    ${lines.slice(1, lines.length - points.length).map((l) => `<p class="ink">${l}</p>`).join('')}
+    ${points.length ? `<ul>${points.map((l) => `<li><i class="ink" aria-hidden="true">•</i>${inked(l.slice(2))}</li>`).join('')}</ul>` : ''}`;
+}
+
+function resumePage() {
+  main.className = 'sheet resume';
+  main.innerHTML = `<h1 class="ink">Résumé</h1>${choice('Kind of résumé', RESUMES, resume)}`
+    + RESUMES.find(([key]) => key === resume)[2].trim().split('\n\n').map(resumeBlock).join('');
+}
+
+function aboutPage() {
+  const contacts = [['Email', 'h.lukejang@gmail.com', 'mailto:h.lukejang@gmail.com'], ['LinkedIn', 'hoyeonjang', 'https://www.linkedin.com/in/hoyeonjang/'],
+    ['GitHub', 'wkdghdus', 'https://github.com/wkdghdus'], ['Medium', '@h.lukejang', 'https://medium.com/@h.lukejang']];
+  main.className = 'sheet about';
+  main.innerHTML = `<h1 class="ink">About</h1>
+    <div class="body"><p class="ink">I’m Hoyeon Luke Jang, a computer science student at Western University. I work on data and AI systems: the pipelines that feed them, the retrieval that grounds them, and the monitoring that keeps them running. I spent 2026 as a data engineer intern at TD Bank in Toronto, and before that I built AI agents at Archisketch in Seoul.</p></div>
+    <h2 class="ink">Contact</h2>
+    ${contacts.map(([where, name, to]) => `<a class="row" href="${to}"><span class="ink">${where}</span><span class="ink">${name}</span></a>`).join('')}`;
+}
+
+const read = query.get('read');
+if (isHome) homePage(); else if (query.has('index')) indexPage();
+else if (read === 'resume') resumePage(); else if (read === 'about') aboutPage(); else readingPage(read);
 const home = document.getElementById('home');
 home.hidden = isHome;
 if (isHome) home.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); });
@@ -149,8 +186,9 @@ function readLetters(u) {
     }
     return rows;
   });
+  mark = null;
   const chosen = main.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
-  if (chosen) { // a stroke of the pen under the order being read
+  if (chosen) { // a stroke of the pen under the choice being read
     const a = (chosen.left - innerWidth / 2) / u, b = a + chosen.width / u, y = (chosen.bottom - base.top) / u - 5;
     mark = { y, ...pull([[a - 5, y + 2], [a + (b - a) * 0.4, y - 1], [b + 7, y + 1]], { w: 4.2 }) };
   }
@@ -183,7 +221,7 @@ function write(ctx, { text, x, y, size, face, clean }, p, fade) {
 
 function ink(ctx, scroll, cam, arrive, again) {
   const tip = TOP + (scroll + FOCUS - TOP) * smooth(again); // after a change of order the pen starts over from the top
-  const written = (y) => Math.min(arrive, isHome && y > 1000 ? Math.min(again, Math.max(span(scroll + 960, y, y + 130), +(scroll > LENGTH - 5))) : 1);
+  const written = (y) => Math.min(arrive, y >= (isHome ? 1000 : mark?.y) ? again : 1, isHome && y > 1000 ? Math.max(span(scroll + 960, y, y + 130), +(scroll > LENGTH - 5)) : 1);
   const leaving = (row, a, b) => span(row.y - row.size * 0.4 - cam, a, b); // 1 until it nears the menu, then down to 0
   if (isHome) { // the name leaves the page as it arrives in the corner
     const there = 1 - leaving(letters[0], 90, 230);
@@ -226,13 +264,20 @@ function resize() {
 let turned = -Infinity;
 function turn(e) {
   if (e.target.getAttribute('aria-pressed') !== 'false') return;
-  newest = !newest;
-  history.replaceState(null, '', newest ? '?newest' : location.pathname);
-  homePage(); menu(); resize(); listen();
+  if (isHome) {
+    newest = !newest;
+    history.replaceState(null, '', newest ? '?newest' : location.pathname);
+    homePage(); menu();
+  } else {
+    resume = e.target.value;
+    history.replaceState(null, '', `?read=resume&for=${resume}${newest ? '&newest' : ''}`);
+    resumePage();
+  }
+  resize(); listen();
   main.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
   turned = performance.now();
 }
-function listen() { document.getElementById('order')?.addEventListener('click', turn); }
+function listen() { main.querySelector('.choice')?.addEventListener('click', turn); }
 listen();
 
 let start, inkAt = null, before = 0;
@@ -256,7 +301,8 @@ function frame(now) {
   }
   page.light(cam, at / LENGTH, still ? 12 : 12 + now / 1000, isHome ? 1 : 0.25);
 }
-Promise.all([FONT, getComputedStyle(document.body).fontFamily].map((f) => document.fonts.load(`20px ${f}`))).then(() => {
+const TEXT = getComputedStyle(document.body).fontFamily;
+Promise.all([`20px ${FONT}`, `20px ${TEXT}`, `600 20px ${TEXT}`].map((f) => document.fonts.load(f))).then(() => {
   addEventListener('resize', resize); resize();
   start = performance.now(); requestAnimationFrame(frame);
 });
