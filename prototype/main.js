@@ -23,8 +23,8 @@ const smooth = (x) => x * x * (3 - 2 * x);
 const main = document.getElementById('page');
 const query = new URLSearchParams(location.search);
 const isHome = !query.has('index') && !query.has('read');
-let newest = query.has('newest'); // the order follows the reader from page to page
-const href = (e) => `?read=${e.slug}${newest ? '&newest' : ''}`;
+let newest = !query.has('oldest'); // the order follows the reader from page to page
+const href = (e) => `?read=${e.slug}${newest ? '' : '&oldest'}`;
 const inOrder = (list) => (newest ? [...list].reverse() : list);
 
 const credit = (e) => `<div class="by"><p class="ink">${e.by}</p><p class="ink">${e.when}</p></div>`; // what it was, then when
@@ -42,7 +42,7 @@ function homePage() {
     <div class="side left tag"><p class="ink">Data, AI and ML</p><p class="ink">Own what you build</p></div>
     <div class="side right roles"><p class="ink">CS at Western University</p><p class="ink">Previously Data Engineer at TD</p></div>
     <p class="press">Scroll down</p>`
-    + `<div class="side left" id="order">${choice('Order', [['', 'Oldest first'], ['newest', 'Newest first']], newest ? 'newest' : '')}</div>`
+    + `<div class="side left" id="order">${choice('Order', [['newest', 'Newest first'], ['oldest', 'Oldest first']], newest ? 'newest' : 'oldest')}</div>`
     + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e) =>
       `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2>${credit(e)}<p class="line ink">${e.line}</p></a>`).join('') + `<p class="press place">${places[year].join('<br>')}</p>`).join('')
     + `<p class="links"><a class="ink" href="https://github.com/wkdghdus">GitHub</a> <a class="ink" href="https://www.linkedin.com/in/hoyeonjang/">LinkedIn</a> <a class="ink" href="https://medium.com/@h.lukejang">Medium</a></p>`;
@@ -103,8 +103,8 @@ const home = document.getElementById('home');
 home.hidden = isHome;
 if (isHome) home.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); });
 function menu() {
-  home.href = newest ? './?newest' : './';
-  for (const a of document.querySelectorAll('nav span a')) a.search = a.search.replace('&newest', '') + (newest ? '&newest' : '');
+  home.href = newest ? './' : './?oldest';
+  for (const a of document.querySelectorAll('nav span a')) a.search = a.search.replace('&oldest', '') + (newest ? '' : '&oldest');
 }
 menu();
 
@@ -276,11 +276,11 @@ function turn(e) {
   const day = scrollY / LENGTH;
   if (isHome) {
     newest = !newest;
-    history.replaceState(null, '', newest ? '?newest' : location.pathname);
+    history.replaceState(null, '', newest ? location.pathname : '?oldest');
     homePage(); menu();
   } else {
     resume = e.target.value;
-    history.replaceState(null, '', `?read=resume&for=${resume}${newest ? '&newest' : ''}`);
+    history.replaceState(null, '', `?read=resume&for=${resume}${newest ? '' : '&oldest'}`);
     resumePage();
   }
   resize(); listen();
