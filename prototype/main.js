@@ -225,6 +225,7 @@ function ink(ctx, scroll, cam, arrive, again) {
   const tip = TOP + (scroll + FOCUS - TOP) * smooth(again); // after a change of order the pen starts over from the top
   const written = ({ y, fresh }) => Math.min(arrive, fresh ? again : 1, isHome && y > 1000 ? Math.max(span(scroll + 960, y, y + 130), +(scroll > LENGTH - 5)) : 1);
   const leaving = (row, a, b) => span(row.y - row.size * 0.4 - cam, a, b); // 1 until it nears the menu, then down to 0
+  main.style.clipPath = `inset(${(cam + 85) * innerHeight / 1000}px 0 0)`; // underlines stop short of the menu too
   if (isHome) { // the name leaves the page as it arrives in the corner
     const there = 1 - leaving(letters[0], 90, 230);
     home.style.opacity = there; home.hidden = !there;
@@ -232,10 +233,14 @@ function ink(ctx, scroll, cam, arrive, again) {
   for (const row of letters) {
     if (row.y < cam - 20 || row.y - row.size > cam + 1000) continue;
     const p = written(row);
-    const fade = isHome && row === letters[0] ? leaving(row, 90, 230) : leaving(row, 55, 100);
+    const fade = isHome && row === letters[0] ? leaving(row, 90, 230) : leaving(row, 70, 115);
     if (p > 0 && fade > 0) write(ctx, row, p, fade);
   }
-  if (mark && cam < mark.y - 60) drawPart(ctx, mark, Math.ceil(mark.pts.length * written(mark)));
+  if (mark && cam < mark.y - 85) {
+    ctx.globalAlpha = span(mark.y - cam, 85, 135);
+    drawPart(ctx, mark, Math.ceil(mark.pts.length * written(mark)));
+    ctx.globalAlpha = 1;
+  }
   for (const s of scenes) {
     if (cam + 1000 < s.top || cam > s.feet + 100) continue;
     const u = tip - s.meet; // how far the page has moved since the strands got here
