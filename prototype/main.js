@@ -173,6 +173,7 @@ function layHome(u) {
 function readLetters(u) {
   const probe = document.createElement('canvas').getContext('2d'), range = document.createRange();
   const base = main.getBoundingClientRect();
+  const at = (row) => [row.text, row.x.toFixed(1), row.y.toFixed(1)].join(), before = new Set(letters.map(at));
   letters = [...main.querySelectorAll('.ink')].flatMap((el) => {
     const node = el.firstChild, css = getComputedStyle(el), size = parseFloat(css.fontSize), rows = [];
     const face = `${css.fontWeight} SIZE ${css.fontFamily}`;
@@ -186,11 +187,12 @@ function readLetters(u) {
     }
     return rows;
   });
+  for (const row of letters) row.fresh = !before.has(at(row)); // ink already in its place is not written again
   mark = null;
   const chosen = main.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
   if (chosen) { // a stroke of the pen under the choice being read
     const a = (chosen.left - innerWidth / 2) / u, b = a + chosen.width / u, y = (chosen.bottom - base.top) / u - 5;
-    mark = { y, ...pull([[a - 5, y + 2], [a + (b - a) * 0.4, y - 1], [b + 7, y + 1]], { w: 4.2 }) };
+    mark = { y, fresh: true, ...pull([[a - 5, y + 2], [a + (b - a) * 0.4, y - 1], [b + 7, y + 1]], { w: 4.2 }) };
   }
 }
 
@@ -221,7 +223,7 @@ function write(ctx, { text, x, y, size, face, clean }, p, fade) {
 
 function ink(ctx, scroll, cam, arrive, again) {
   const tip = TOP + (scroll + FOCUS - TOP) * smooth(again); // after a change of order the pen starts over from the top
-  const written = (y) => Math.min(arrive, y >= (isHome ? 1000 : mark?.y) ? again : 1, isHome && y > 1000 ? Math.max(span(scroll + 960, y, y + 130), +(scroll > LENGTH - 5)) : 1);
+  const written = ({ y, fresh }) => Math.min(arrive, fresh ? again : 1, isHome && y > 1000 ? Math.max(span(scroll + 960, y, y + 130), +(scroll > LENGTH - 5)) : 1);
   const leaving = (row, a, b) => span(row.y - row.size * 0.4 - cam, a, b); // 1 until it nears the menu, then down to 0
   if (isHome) { // the name leaves the page as it arrives in the corner
     const there = 1 - leaving(letters[0], 90, 230);
@@ -229,11 +231,11 @@ function ink(ctx, scroll, cam, arrive, again) {
   }
   for (const row of letters) {
     if (row.y < cam - 20 || row.y - row.size > cam + 1000) continue;
-    const p = written(row.y);
+    const p = written(row);
     const fade = isHome && row === letters[0] ? leaving(row, 90, 230) : leaving(row, 55, 100);
     if (p > 0 && fade > 0) write(ctx, row, p, fade);
   }
-  if (mark && cam < mark.y - 60) drawPart(ctx, mark, Math.ceil(mark.pts.length * written(mark.y)));
+  if (mark && cam < mark.y - 60) drawPart(ctx, mark, Math.ceil(mark.pts.length * written(mark)));
   for (const s of scenes) {
     if (cam + 1000 < s.top || cam > s.feet + 100) continue;
     const u = tip - s.meet; // how far the page has moved since the strands got here
@@ -261,9 +263,10 @@ function resize() {
   lastKey = '';
 }
 
-let turned = -Infinity;
+let turned = -Infinity, drift = 0;
 function turn(e) {
   if (e.target.getAttribute('aria-pressed') !== 'false') return;
+  const day = scrollY / LENGTH;
   if (isHome) {
     newest = !newest;
     history.replaceState(null, '', newest ? '?newest' : location.pathname);
@@ -274,6 +277,7 @@ function turn(e) {
     resumePage();
   }
   resize(); listen();
+  drift = (day - scrollY / LENGTH) / innerHeight * 1000; // the page may have changed length: let the sun ease over, not jump
   main.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
   turned = performance.now();
 }
@@ -299,7 +303,7 @@ function frame(now) {
     ink(ctx, inkAt, cam, arrive, again);
     page.ink(ctx.canvas);
   }
-  page.light(cam, at / LENGTH, still ? 12 : 12 + now / 1000, isHome ? 1 : 0.25);
+  page.light(cam, at / LENGTH + drift * (1 - smooth(again)), still ? 12 : 12 + now / 1000, isHome ? 1 : 0.25);
 }
 const TEXT = getComputedStyle(document.body).fontFamily;
 Promise.all([`20px ${FONT}`, `20px ${TEXT}`, `600 20px ${TEXT}`].map((f) => document.fonts.load(f))).then(() => {
