@@ -4,29 +4,14 @@ export const entries = [
     "slug": "archisketch",
     "kind": "Work",
     "title": "Archisketch, Growth R&D",
-    "by": "Applied AI Developer Intern",
+    "by": "Applied AI Engineer Intern",
     "start": "2024-09",
     "when": "Sep 2024 to Jan 2025",
     "line": "AI agents, recommendations and retrieval for an interior design company.",
     "body": [
-      "Archisketch is an interior design and spatial technology company building AI-powered tools for furniture discovery, floor plan search, and customer engagement. As an Applied AI Developer Intern on the Growth R&D Team, I developed end-to-end AI systems that transformed sparse, unstructured product and spatial data into scalable retrieval, recommendation, and chatbot experiences."
+      "Archisketch is an interior design and spatial technology company building AI-powered tools for furniture discovery, floor plan search, and customer engagement. As an Applied AI Engineer Intern on the Growth R&D Team, I developed end-to-end AI systems that transformed sparse, unstructured product and spatial data into scalable retrieval, recommendation, and chatbot experiences."
     ],
     "link": ""
-  },
-  {
-    "slug": "llm-from-scratch",
-    "kind": "Projects",
-    "title": "Building a GPT-Style LLM from Scratch",
-    "by": "Personal Project",
-    "start": "2025-04",
-    "when": "Apr 2025 to May 2025",
-    "line": "Tokenizer, embeddings and attention, written by hand in PyTorch.",
-    "body": [
-      "Building a GPT-Style LLM from Scratch is a personal deep learning project focused on implementing the core components of a modern decoder-only language model from first principles. The project follows the learning path of Build a Large Language Model (From Scratch) by Sebastian Raschka while translating each concept into working PyTorch code, dev-log explanations, and progressively more realistic model-building modules.",
-      "The goal was not simply to use an existing LLM API or fine-tune a pretrained model. Instead, the project was designed to answer a deeper engineering question: what actually happens inside an LLM before text becomes predictions?",
-      "The result is a structured educational codebase and technical writing series that demonstrates how raw text is transformed into tensors, how neural networks learn from loss signals, and how attention mechanisms allow language models to build contextual representations."
-    ],
-    "link": "https://github.com/wkdghdus/LLM"
   },
   {
     "slug": "a-post",
@@ -82,6 +67,21 @@ export const entries = [
       "TD Bank is a major Canadian financial institution delivering banking, lending, and enterprise technology services across multiple lines of business. As a Data Engineer Intern on the AI Platform team, I worked on production-grade AI data infrastructure supporting document ingestion, embedding generation, RAG retrieval, model endpoint migration, Azure resource management, monitoring, and greenfield AI system design."
     ],
     "link": ""
+  },
+  {
+    "slug": "llm-from-scratch",
+    "kind": "Projects",
+    "title": "Building a GPT-Style LLM from Scratch",
+    "by": "Personal Project",
+    "start": "2026-03",
+    "when": "Mar 2026 to Apr 2026",
+    "line": "Tokenizer, embeddings and attention, written by hand in PyTorch.",
+    "body": [
+      "Building a GPT-Style LLM from Scratch is a personal deep learning project focused on implementing the core components of a modern decoder-only language model from first principles. The project follows the learning path of Build a Large Language Model (From Scratch) by Sebastian Raschka while translating each concept into working PyTorch code, dev-log explanations, and progressively more realistic model-building modules.",
+      "The goal was not simply to use an existing LLM API or fine-tune a pretrained model. Instead, the project was designed to answer a deeper engineering question: what actually happens inside an LLM before text becomes predictions?",
+      "The result is a structured educational codebase and technical writing series that demonstrates how raw text is transformed into tensors, how neural networks learn from loss signals, and how attention mechanisms allow language models to build contextual representations."
+    ],
+    "link": "https://github.com/wkdghdus/LLM"
   },
   {
     "slug": "deep-concept-model",
@@ -155,5 +155,18 @@ export const entries = [
       "The system is deliberately not designed as an AI tutor that invents complete lessons. Instead, it acts as a planning and adaptation layer around high-quality external learning resources. The product separates learning intent, curriculum structure, resources, milestones, scheduled tasks, activity, evidence of capability, and plan revisions so that checking off a task is never confused with actually reaching the learner's objective."
     ],
     "link": "https://github.com/wkdghdus/waypoint"
+  },
+  {
+    "slug": "td-bank-ai-platform-return",
+    "kind": "Work",
+    "title": "TD Bank, AI Platform",
+    "by": "Data Engineer Intern",
+    "start": "2026-09",
+    "when": "Sep 2026 to Dec 2026",
+    "line": "Back on the AI Platform team.",
+    "body": [
+      "I returned to the AI Platform team from September to December 2026."
+    ],
+    "link": ""
   }
 ];
