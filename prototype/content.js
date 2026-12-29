@@ -49,9 +49,13 @@ export const entries = [
     "by": "Data Engineer Intern",
     "start": "2026-01",
     "when": "Jan 2026 to Apr 2026",
-    "line": "Document pipelines, retrieval and monitoring for the bank’s AI platform.",
+    "line": "A new embedding model for the bank’s document search.",
     "body": [
-      "TD Bank is a major Canadian financial institution delivering banking, lending, and enterprise technology services across multiple lines of business. As a Data Engineer Intern on the AI Platform team, I worked on production-grade AI data infrastructure supporting document ingestion, embedding generation, RAG retrieval, model endpoint migration, Azure resource management, monitoring, and greenfield AI system design."
+      "The document search system I worked on at TD had to match a question someone had just typed with passages the bank might have processed weeks earlier.",
+      "I deployed a new embedding model in both the ingestion pipeline and the search engine. During ingestion, the model converted passages from 2,500 to 3,000 documents per run into vectors. At search time, it converted the question into a vector so the engine could find passages with similar meanings.",
+      "I rolled out the model through GitHub Actions and directly on Azure virtual machines. After each release, I checked individual passages and followed a full batch through to Azure SQL. I also built Datadog dashboards to track ingestion failures, latency and rate limits.",
+      "Across the migration and changes to our Azure configuration, retrieval accuracy rose from 95% to 98%. We reduced provisioned throughput from 285 to 150 PTUs, a 47% reduction.",
+      "At the TD × Google Gemini Hackathon, our team built a prototype that compared income figures across mortgage documents and flagged discrepancies for a reviewer. We placed second out of 19 teams."
     ],
     "link": ""
   },
@@ -107,9 +111,13 @@ export const entries = [
     "by": "Data Engineer Intern",
     "start": "2026-05",
     "when": "May 2026 to Aug 2026",
-    "line": "Azure automation, platform operations and process improvement.",
+    "line": "When should a database query be stopped?",
     "body": [
-      "During my extended term at TD Bank, I worked across data engineering, platform automation, infrastructure operations, and internal process improvement. My primary contributions included building a production ADF automation solution, decommissioning unused Analytical Zone infrastructure, and improving the DevSecOps request intake workflow."
+      "A query that runs for an hour might be doing useful work. A much shorter one might be holding up everyone else. On the TD Data team, I built a system to decide when to let a query run, when to alert support and when to stop it.",
+      "The system checked Azure Synapse SQL pools for queries that blocked other work, ran in duplicate, exceeded a time limit or used too much temporary storage. I built the workflow in Azure Data Factory and wrote the decision rules in T-SQL so each pool could have its own thresholds.",
+      "By the time a support engineer investigated a session, the database logs could already have rolled over. I saved the evidence while the query was still running, along with the application involved, the rule that fired and the action the system took.",
+      "We estimated that the system could handle more than 3,500 performance issues a month. The projected savings were 1,200 hours of support work per month, or about CAD $432,000 a year.",
+      "In a separate effort, I checked dependencies and retired 15 unused analytics environments. The bank tracked approximately $394,000 in infrastructure savings and avoided costs."
     ],
     "link": ""
   },
@@ -150,9 +158,12 @@ export const entries = [
     "by": "Data Engineer Intern",
     "start": "2026-09",
     "when": "Sep 2026 to Dec 2026",
-    "line": "Back on the AI Platform team.",
+    "line": "Recovering missing reports without rerunning database jobs.",
     "body": [
-      "I returned to the AI Platform team from September to December 2026."
+      "When I returned to the AI Platform team, I picked up a problem with the automation I’d built over the summer. A database job could finish successfully and still leave an incomplete report. If the reporting database went offline, the whole run could be missing.",
+      "I built a separate Azure Data Factory pipeline to catch up after an outage. It compared run IDs to find missing runs and checked row counts to catch partial copies. Limiting those checks to recent runs kept the pipeline from reading the entire history each time.",
+      "Finding the latest run turned out to be surprisingly tricky. The database stored run IDs as text, so it treated 9999 as a later run than 13130. I changed the column to BIGINT so the pipeline would compare the IDs as numbers and resume from the right run.",
+      "I also investigated gaps in monitoring across Azure AI services and data pipelines. A log message could tell us that one file had failed, but it took more evidence to tell whether the job itself had failed or been skipped. I traced those messages from Linux hosts into Dynatrace and documented what the support team could verify."
     ],
     "link": ""
   }
