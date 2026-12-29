@@ -51,7 +51,7 @@ function homePage() {
 
 function indexPage() {
   main.className = 'sheet';
-  main.innerHTML = '<h1 class="ink">Index</h1>' + ['Work', 'Projects', 'Writing'].map((kind) => `<h2 class="ink">${kind}</h2>`
+  main.innerHTML = '<h1 class="ink">Index</h1>' + ['Work', 'Projects', 'Writing'].filter((kind) => entries.some((e) => e.kind === kind)).map((kind) => `<h2 class="ink">${kind}</h2>`
     + inOrder(entries.filter((e) => e.kind === kind)).map((e) => `<a class="row" href="${href(e)}"><span class="ink">${e.title}</span><span class="ink">${e.when}</span></a>`).join('')).join('');
 }
 
