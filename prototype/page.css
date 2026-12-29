@@ -42,8 +42,6 @@ nav span a { margin-left: 14px; }
 .entry .by { font-size: 20px; margin: 6px 0 8px; }
 .entry .line { text-wrap: pretty; }
 p.side { text-wrap: balance; }
-.end { left: calc(50% - 430 * var(--u)); }
-.end p { font-size: calc(46 * var(--u)); line-height: calc(50 * var(--u)); }
 .links { left: 0; right: 0; text-align: center; }
 .links a { margin: 0 14px; }
 
@@ -82,8 +80,6 @@ p.side { text-wrap: balance; }
   .entry .by { font-size: 19px; }
   .choice { gap: 20px; }
   .choice button { font-size: 23px; padding: 10px 0 9px; }
-  .end { left: 24px; }
-  .end p { font-size: 20px; line-height: 1.15; }
   .sheet { padding: 110px 24px 120px; }
   .sheet .body p { font-size: 20px; }
   .row { display: block; }
