@@ -4,7 +4,7 @@ import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';
 import { pull, draw, drawPart, reseed } from './pen.js';
 import { seoul, middlesex, toronto } from './drawings.js';
-import { entries } from './content.js';
+import { entries, places } from './content.js';
 import swe from './resumes/swe.md?raw';
 import data from './resumes/data.md?raw';
 import aiMl from './resumes/ai-ml.md?raw';
@@ -44,7 +44,7 @@ function homePage() {
     <p class="press">Scroll down</p>`
     + `<div class="side left" id="order">${choice('Order', [['', 'Oldest first'], ['newest', 'Newest first']], newest ? 'newest' : '')}</div>`
     + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e) =>
-      `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2>${credit(e)}<p class="line ink">${e.line}</p></a>`).join('')).join('')
+      `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2>${credit(e)}<p class="line ink">${e.line}</p></a>`).join('') + `<p class="press place">${places[year].join('<br>')}</p>`).join('')
     + `<p class="links"><a class="ink" href="https://github.com/wkdghdus">GitHub</a> <a class="ink" href="https://www.linkedin.com/in/hoyeonjang/">LinkedIn</a> <a class="ink" href="https://medium.com/@h.lukejang">Medium</a></p>`;
 }
 
@@ -143,7 +143,7 @@ function layHome(u) {
   const put = (el, y) => { el.style.top = `${y * u}px`; return y + el.offsetHeight / u; };
   const tagEnd = put(main.querySelector('.tag'), narrow ? 650 : 690);
   put(main.querySelector('.roles'), narrow ? tagEnd + 18 : 690);
-  const yearEls = main.querySelectorAll('.year'), entryEls = [...main.querySelectorAll('.entry')];
+  const yearEls = main.querySelectorAll('.year'), entryEls = [...main.querySelectorAll('.entry')], placeEls = main.querySelectorAll('.place');
   reseed(7);
   const lane = narrow ? 34 + 30 - half + 6 : 0;
   let from = TOP, leads = STRANDS.map(() => [[lane, TOP]]), y = 1130; // the first screen is left to the name
@@ -161,12 +161,13 @@ function layHome(u) {
     const meet = Math.max(left, right, y + 480) + (narrow ? 250 : 130);
     const s = { ...DRAWINGS[group.year], top: from, meet, feet: meet + DROP };
     s.lines = STRANDS.map((k, i) => strand(k, i, from, meet, leads[i], s, narrow ? 34 : 165, lane));
+    put(placeEls[g], s.feet + (!narrow ? 16 : g < years.length - 1 ? 170 : 56)); // beside the drawing, or on a phone below where the strands cross
     from = s.feet - 6; leads = s.out.map((points, i) => onPage(points, s, narrow && i ? 0.45 : 1)); y = s.feet + (narrow ? 330 : 300);
     return s;
   });
   const feet = scenes.at(-1).feet;
   LENGTH = feet - REST;
-  put(main.querySelector('.links'), feet + 120);
+  put(main.querySelector('.links'), feet + (narrow ? 165 : 120));
   main.style.height = `${(LENGTH + 1000) * u}px`;
 }
 
@@ -197,14 +198,14 @@ function readLetters(u) {
   }
 }
 
-// The one line with no ink in it: only its shape goes to the paper, which sinks it into the surface
-function press(u, d) {
-  const el = main.querySelector('.press'), css = getComputedStyle(el), r = el.getBoundingClientRect(), pad = 12;
+// The lines with no ink in them: only their shape goes to the paper, which sinks it into the surface
+function press(el, u, d) {
+  const css = getComputedStyle(el), r = el.getBoundingClientRect(), pad = 12, lines = el.innerText.split('\n'), right = css.textAlign === 'right';
   const c = document.createElement('canvas'), k = c.getContext('2d');
   c.width = (r.width + pad * 2) * d; c.height = (r.height + pad * 2) * d;
-  k.scale(d, d); k.font = `${css.fontSize} ${css.fontFamily}`; k.letterSpacing = css.letterSpacing; k.textBaseline = 'middle';
-  k.fillText(el.textContent, pad, pad + r.height / 2);
-  page.press(c, [r.left - pad, r.top + scrollY - pad, r.width + pad * 2, r.height + pad * 2].map((v) => v / u));
+  k.scale(d, d); k.font = `${css.fontSize} ${css.fontFamily}`; k.letterSpacing = css.letterSpacing; k.textBaseline = 'middle'; k.textAlign = right ? 'right' : 'left';
+  lines.forEach((line, i) => k.fillText(line, right ? pad + r.width : pad, pad + r.height * (i + 0.5) / lines.length));
+  return { shape: c, box: [r.left - pad, r.top + scrollY - pad, r.width + pad * 2, r.height + pad * 2].map((v) => v / u) };
 }
 
 function write(ctx, { text, x, y, size, face, clean }, p, fade) {
@@ -259,12 +260,12 @@ function ink(ctx, scroll, cam, arrive, again) {
 const view = document.getElementById('view');
 const page = paper(view);
 const ctx = document.createElement('canvas').getContext('2d');
-let lastKey = '';
+let lastKey = '', pressed = [], shown = null;
 function resize() {
   const d = Math.min(devicePixelRatio, 2), u = innerHeight / 1000;
   for (const c of [view, ctx.canvas]) { c.width = innerWidth * d; c.height = innerHeight * d; }
   document.documentElement.style.setProperty('--u', `${u}px`);
-  if (isHome) { layHome(u); press(u, d); } else LENGTH = Math.max(1, main.offsetHeight / u - 1000);
+  if (isHome) { layHome(u); pressed = [...main.querySelectorAll('.press')].map((el) => press(el, u, d)); } else LENGTH = Math.max(1, main.offsetHeight / u - 1000);
   readLetters(u);
   lastKey = '';
 }
@@ -308,6 +309,11 @@ function frame(now) {
     ctx.setTransform(k, 0, 0, k, view.width / 2, -cam * k);
     ink(ctx, inkAt, cam, arrive, again);
     page.ink(ctx.canvas);
+    if (isHome) { // the paper holds one at a time, and no two are ever on screen together
+      const off = ({ box }) => Math.abs(box[1] - cam - 500), near = pressed.reduce((a, b) => (off(b) < off(a) ? b : a));
+      if (near !== shown) page.press(near.shape, near.box);
+      shown = near;
+    }
   }
   page.light(cam, at / LENGTH + drift * (1 - smooth(again)), still ? 12 : 12 + now / 1000, isHome ? 1 : 0.25);
 }
