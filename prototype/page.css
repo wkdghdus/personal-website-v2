@@ -36,6 +36,7 @@ nav span a { margin-left: 14px; }
 .right { left: calc(50% + 255 * var(--u)); }
 .tag, .roles, .by { white-space: nowrap; }
 .press { left: 50%; top: calc(905 * var(--u)); transform: translateX(-50%); font-size: 30px; line-height: 1.2; letter-spacing: .5px; white-space: nowrap; color: transparent; }
+.place { left: auto; right: max(28px, calc(50% - 740 * var(--u))); transform: none; text-align: right; }
 .year { font-size: calc(84 * var(--u)); line-height: 1; }
 .entry { display: block; }
 .entry h2 { font-size: 30px; line-height: 1.15; }
@@ -75,6 +76,7 @@ p.side { text-wrap: balance; }
   .home h1 { left: 0; right: 0; text-align: center; font-size: 19vw; }
   .home .tag, .home .roles { left: 11vw; } /* in line with the name */
   .press { top: calc(925 * var(--u)); font-size: 27px; }
+  .place { right: 24px; }
   .left, .right { left: calc(50% - 88 * var(--u)); right: auto; }
   .entry h2 { font-size: 25px; }
   .entry .by { font-size: 19px; }
