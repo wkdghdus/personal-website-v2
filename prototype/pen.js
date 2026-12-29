@@ -34,24 +34,24 @@ export function pen(aim, { w = 5, fast = 1, tight = 0.3, drag = 0.58, tremor = 1
   return { pts, cost: Math.max(len / fast, 1), path: null };
 }
 
-// A long unhurried pull: even speed through a smooth path, never lifting
+// A long unhurried pull: even speed through a smooth path, never lifting. A point may carry its own width: [x, y, w]
 export function pull(aim, { w = 3, tremor = 1.2, tight = 0.4 } = {}) {
-  const path = [];
+  const path = [], wide = (p) => p[2] ?? w;
   for (let i = 0; i < aim.length - 1; i++) {
     const a = aim[Math.max(0, i - 1)], b = aim[i], c = aim[i + 1], d = aim[Math.min(aim.length - 1, i + 2)];
     const n = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 5));
     for (let k = 0; k < n; k++) {
       const t = k / n, t2 = t * t, t3 = t2 * t;
-      path.push([0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3)));
+      path.push([0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3)).concat(wide(b) + (wide(c) - wide(b)) * t));
     }
   }
   const ph = [rnd() * 9, rnd() * 9, rnd() * 9];
   let [x, y] = aim[0], vx = 0, vy = 0, len = 0;
-  const pts = path.map(([tx, ty], i) => {
+  const pts = path.map(([tx, ty, tw], i) => {
     const s = i * 0.09;
     vx = (vx + (tx + tremor * Math.sin(s * 1.7 + ph[0]) - x) * tight) * 0.6; vy = (vy + (ty + tremor * Math.sin(s * 1.3 + ph[1]) - y) * tight) * 0.6;
     x += vx; y += vy; len += Math.hypot(vx, vy);
-    return [x, y, w * (1 + 0.3 * Math.sin(s * 0.5 + ph[2]) + 0.22 * Math.sin(s * 1.3 + ph[0]))];
+    return [x, y, tw * (1 + 0.3 * Math.sin(s * 0.5 + ph[2]) + 0.22 * Math.sin(s * 1.3 + ph[0]))];
   });
   return { pts, cost: Math.max(len, 1), path: null };
 }
