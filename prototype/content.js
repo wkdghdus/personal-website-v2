@@ -14,19 +14,6 @@ export const entries = [
     "link": ""
   },
   {
-    "slug": "a-post",
-    "kind": "Writing",
-    "title": "A blog post goes here",
-    "by": "Writing",
-    "start": "2025-06",
-    "when": "Jun 2025",
-    "line": "Posts sit on the same line as everything else, on the day they were written.",
-    "body": [
-      "The post itself goes here."
-    ],
-    "link": ""
-  },
-  {
     "slug": "predicting-purchasing-intention",
     "kind": "Projects",
     "title": "Predicting Online Shoppers’ Purchasing Intention",
