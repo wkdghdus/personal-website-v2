@@ -55,6 +55,9 @@ p.side { text-wrap: balance; }
 .sheet .next { display: flex; justify-content: space-between; gap: 30px; margin-top: 70px; }
 .sheet h2 { font-size: 30px; margin: 54px 0 12px; }
 .about .body { margin-top: 40px; }
+@media (min-width: 960px) { /* wide enough that no point runs past two lines */
+  .sheet.resume { max-width: 1500px; padding-left: 4vw; padding-right: 4vw; font-size: clamp(18px, 1.39vw, 21px); }
+}
 .resume .choice { margin: 26px 0 0; }
 .resume h2 { margin: 60px 0 0; font-size: 32px; }
 .resume h2 + h3 { margin-top: 22px; }
