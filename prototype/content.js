@@ -157,3 +157,10 @@ export const entries = [
     "link": ""
   }
 ];
+
+// What is pressed into the paper under each year's drawing
+export const places = {
+  2024: ['Seongsu', 'Seoul, Korea'],
+  2025: ['Western University', 'London, Canada'],
+  2026: ['Downtown', 'Toronto, Canada'],
+};
