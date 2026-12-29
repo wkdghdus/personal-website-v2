@@ -3,7 +3,7 @@
 import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';
 import { pull, draw, drawPart, reseed } from './pen.js';
-import { chair, crow, walker } from './drawings.js';
+import { seoul, middlesex, toronto } from './drawings.js';
 import { entries } from './content.js';
 import swe from './resumes/swe.md?raw';
 import data from './resumes/data.md?raw';
@@ -45,8 +45,7 @@ function homePage() {
     + `<div class="side left" id="order">${choice('Order', [['', 'Oldest first'], ['newest', 'Newest first']], newest ? 'newest' : '')}</div>`
     + years.map(({ year, entries }) => `<p class="year side left ink">${year}</p>` + entries.map((e) =>
       `<a class="entry side ${e.kind === 'Work' ? 'right' : 'left'}" href="${href(e)}"><h2 class="ink">${e.title}</h2>${credit(e)}<p class="line ink">${e.line}</p></a>`).join('')).join('')
-    + `<div class="end"><p class="ink">And then</p><p class="ink">went on.</p></div>
-    <p class="links"><a class="ink" href="https://github.com/wkdghdus">GitHub</a> <a class="ink" href="https://www.linkedin.com/in/hoyeonjang/">LinkedIn</a> <a class="ink" href="https://medium.com/@h.lukejang">Medium</a></p>`;
+    + `<p class="links"><a class="ink" href="https://github.com/wkdghdus">GitHub</a> <a class="ink" href="https://www.linkedin.com/in/hoyeonjang/">LinkedIn</a> <a class="ink" href="https://medium.com/@h.lukejang">Medium</a></p>`;
 }
 
 function indexPage() {
@@ -117,18 +116,21 @@ const STRANDS = [
   { w: 1.5, at: -31, wave: 760, phase: 5.0, reach: 1.35, late: 58, peel: 104 },
   { w: 1.7, at: 29, wave: 690, phase: 0.8, reach: 1.2, late: 40, peel: 46 },
 ];
-const chairArt = { ...chair(), scale: 0.56 }, crowArt = { ...crow(), scale: 0.82 }, walkerArt = { ...walker(), scale: 0.6 };
+const DRAWINGS = { 2024: { ...seoul(), scale: 0.6 }, 2025: { ...middlesex(), scale: 0.6 }, 2026: { ...toronto(), scale: 0.6 } };
 let scenes = [], LENGTH = 0, letters = [], mark = null;
 
+// Points of a drawing, and any widths they carry, in the units of the page
+const onPage = (points, { scale, feet }, squeeze = 1) => points.map(([x, y, w]) => [x * scale * squeeze, feet + y * scale, w && w * scale]);
+
 // One path per strand: out of the last drawing, down beside the words, and on into the next
-function strand({ w, at, wave, phase, reach, late, peel }, i, from, meet, startX, scene, width, lane) {
-  const pts = [], end = meet - peel;
-  for (let y = from; y < end - 70; y += 46) {
+function strand({ w, at, wave, phase, reach, late, peel }, i, from, meet, lead, scene, width, lane) {
+  const pts = [...lead], end = meet - peel, [leadX, leadY] = lead.at(-1), startX = leadX - at;
+  for (let y = leadY + 60; y < end - 70; y += 46) {
     const open = smooth(span(y, from, from + 340)) * smooth(span(y, meet, meet - 440));
     const settle = (1 - span(y, from, from + 920)) ** 3 * startX;
     pts.push([(settle + at) * (1 - 0.6 * open * (lane !== 0)) + open * (lane + width * reach * Math.sin((y / wave) * 6.283 + phase)), y]);
   }
-  const on = scene.into[i].map(([x, y]) => [x * scene.scale, scene.feet + y * scene.scale]);
+  const on = onPage(scene.into[i], scene);
   const line = pull([...pts, ...on], { w });
   const turn = line.pts.findIndex((q) => q[1] > end);
   return { ...line, late, turn: turn < 0 ? line.pts.length : turn };
@@ -144,7 +146,7 @@ function layHome(u) {
   const yearEls = main.querySelectorAll('.year'), entryEls = [...main.querySelectorAll('.entry')];
   reseed(7);
   const lane = narrow ? 34 + 30 - half + 6 : 0;
-  let from = TOP, startX = STRANDS.map((k) => lane - k.at), y = 1130; // the first screen is left to the name
+  let from = TOP, leads = STRANDS.map(() => [[lane, TOP]]), y = 1130; // the first screen is left to the name
   scenes = years.map((group, g) => {
     // words first: each side of the strands fills on its own, and the drawing waits for both
     let left = put(yearEls[g], y) + 90;
@@ -156,16 +158,15 @@ function layHome(u) {
       const bottom = put(el, top); last = top;
       if (isLeft) left = bottom + 110; else right = bottom + 110;
     }
-    const art = g === years.length - 1 ? walkerArt : [chairArt, crowArt][g % 2];
     const meet = Math.max(left, right, y + 480) + (narrow ? 250 : 130);
-    const s = { ...art, top: from, meet, feet: meet + DROP };
-    s.lines = STRANDS.map((k, i) => strand(k, i, from, meet, startX[i], s, narrow ? 34 : 165, lane));
-    from = s.feet - 6; startX = narrow ? [0, -80, 60, -120, 110] : [0, -150, 120, -260, 230]; y = s.feet + (narrow ? 330 : 300);
+    const s = { ...DRAWINGS[group.year], top: from, meet, feet: meet + DROP };
+    s.lines = STRANDS.map((k, i) => strand(k, i, from, meet, leads[i], s, narrow ? 34 : 165, lane));
+    from = s.feet - 6; leads = s.out.map((points, i) => onPage(points, s, narrow && i ? 0.45 : 1)); y = s.feet + (narrow ? 330 : 300);
     return s;
   });
   const feet = scenes.at(-1).feet;
   LENGTH = feet - REST;
-  put(main.querySelector('.end'), feet - 262); put(main.querySelector('.links'), feet + 120);
+  put(main.querySelector('.links'), feet + 120);
   main.style.height = `${(LENGTH + 1000) * u}px`;
 }
 
