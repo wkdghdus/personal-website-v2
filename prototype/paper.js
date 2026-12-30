@@ -3,8 +3,9 @@ const VERT = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
 const NOISE = `const vec2 SUN = vec2(-.24,-.74);
 float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float cell(vec2 i){ return h(i-1024.*trunc(i/1024.)); } // h() runs out of digits far down a long page, so the grain repeats
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+  return mix(mix(cell(i),cell(i+vec2(1,0)),f.x), mix(cell(i+vec2(0,1)),cell(i+vec2(1,1)),f.x), f.y); }
 float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s/.94; }`;
 
 const LIGHT = `#version 300 es
