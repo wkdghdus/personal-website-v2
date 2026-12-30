@@ -1,14 +1,13 @@
-// PROTOTYPE, round 18. Question: can three résumés and an about page live on the same paper and still be quick to read?
 // Units: 1000 = one screen height. The page is plain native scroll; only the ink catches up.
 import '@fontsource/im-fell-double-pica/400.css';
 import { paper } from './paper.js';
 import { pull, draw, drawPart, reseed } from './pen.js';
 import { seoul, middlesex, toronto } from './drawings.js';
-import { entries, places } from './content.js';
+import { entries, places } from '../content/entries.js';
 import { markdown } from './markdown.js';
-import swe from './resumes/swe.md?raw';
-import data from './resumes/data.md?raw';
-import aiMl from './resumes/ai-ml.md?raw';
+import swe from '../content/resumes/swe.md?raw';
+import data from '../content/resumes/data.md?raw';
+import aiMl from '../content/resumes/ai-ml.md?raw';
 
 const FONT = '"IM Fell Double Pica"'; // the name and the years, in rough ink; all other type is printed clean
 const TOP = 1050; // the pen first touches the paper here, below the opening screen
@@ -55,8 +54,8 @@ function indexPage() {
     + inOrder(entries.filter((e) => e.kind === kind)).map((e) => `<a class="row" href="${href(e)}"><span class="ink">${e.title}</span><span class="ink">${e.when}</span></a>`).join('')).join('');
 }
 
-const FULL = import.meta.glob('./full/*.md', { query: '?raw', import: 'default' }); // each is fetched only when its page is read
-const PICTURES = import.meta.glob('./full/*.svg', { query: '?url', import: 'default', eager: true });
+const FULL = import.meta.glob('../content/full/*.md', { query: '?raw', import: 'default' }); // each is fetched only when its page is read
+const PICTURES = import.meta.glob('../content/full/*.svg', { query: '?url', import: 'default', eager: true });
 
 // The short story, the way to its neighbours, then the full text for whoever wants it
 async function readingPage(slug) {
@@ -64,7 +63,7 @@ async function readingPage(slug) {
   main.className = 'sheet';
   const link = (x, words) => x ? `<a class="ink" href="${href(x)}">${words}: ${x.title}</a>` : '<span></span>';
   const next = `<div class="next">${link(entries[i - 1], 'Before')}${link(entries[i + 1], 'After')}</div>`;
-  const full = markdown(await FULL[`./full/${slug}.md`](), PICTURES);
+  const full = markdown(await FULL[`../content/full/${slug}.md`](), PICTURES);
   main.innerHTML = `<h1 class="ink">${e.title}</h1>${credit(e)}
     <div class="body">${e.body.map((p) => `<p class="ink">${p}</p>`).join('')}</div>
     ${e.link ? `<p><a class="ink" href="${e.link}">See the code on GitHub</a></p>` : ''}

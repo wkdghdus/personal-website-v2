@@ -1,4 +1,4 @@
-// Turns the Markdown in full/ into page elements. Every run of text is its own .ink element, because the pen writes them one by one.
+// Turns the Markdown in content/ into page elements. Every run of text is its own .ink element, because the pen writes them one by one.
 const safe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const MARKS = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)|\*([^*\s](?:[^*]*[^*\s])?)\*/;
 
@@ -41,7 +41,7 @@ export function markdown(source, pictures) {
       html.push(`<pre class="wide" tabindex="0">${safe(take((l) => !l.startsWith('```')).join('\n'))}</pre>`);
       i++;
     } else if (heading) { const h = `h${Math.min(5, Math.max(2, heading[1].length) + 1)}`; html.push(`<${h}>${inline(heading[2])}</${h}>`); i++; }
-    else if (picture) { html.push(`<img src="${pictures[`./full/${picture[2]}`]}" alt="${safe(picture[1])}">`); i++; }
+    else if (picture) { html.push(`<img src="${pictures[`../content/full/${picture[2]}`]}" alt="${safe(picture[1])}">`); i++; }
     else if (line.startsWith('|')) html.push(table(take((l) => l.startsWith('|'))));
     else if (line.startsWith('> ')) html.push(`<blockquote>${inline(take((l) => l.startsWith('>')).map((l) => l.replace(/^>\s?/, '')).join(' '))}</blockquote>`);
     else if (ITEM.test(line)) html.push(list(take((l) => ITEM.test(l) || /^\s+\S/.test(l))));

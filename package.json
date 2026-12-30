@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite prototype"
+    "dev": "vite"
   },
   "dependencies": {
     "@fontsource/im-fell-double-pica": "^6.0.0",

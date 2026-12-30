@@ -1,4 +1,4 @@
-// PROTOTYPE. A pen: turns a few control points into nervous, pressure-varying ink strokes.
+// A pen: turns a few control points into nervous, pressure-varying ink strokes.
 let seed = 7;
 export const reseed = (s) => { seed = s; };
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };

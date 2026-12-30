@@ -1,4 +1,4 @@
-// PROTOTYPE. Plain book paper and the ink that sinks into it. Only the light moves by itself.
+// Plain book paper and the ink that sinks into it. Only the light moves by itself.
 const VERT = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
 const NOISE = `const vec2 SUN = vec2(-.24,-.74);
