@@ -5,6 +5,7 @@ import { paper } from './paper.js';
 import { pull, draw, drawPart, reseed } from './pen.js';
 import { seoul, middlesex, toronto } from './drawings.js';
 import { entries, places } from './content.js';
+import { markdown } from './markdown.js';
 import swe from './resumes/swe.md?raw';
 import data from './resumes/data.md?raw';
 import aiMl from './resumes/ai-ml.md?raw';
@@ -54,14 +55,23 @@ function indexPage() {
     + inOrder(entries.filter((e) => e.kind === kind)).map((e) => `<a class="row" href="${href(e)}"><span class="ink">${e.title}</span><span class="ink">${e.when}</span></a>`).join('')).join('');
 }
 
-function readingPage(slug) {
+const FULL = import.meta.glob('./full/*.md', { query: '?raw', import: 'default' }); // each is fetched only when its page is read
+const PICTURES = import.meta.glob('./full/*.svg', { query: '?url', import: 'default', eager: true });
+
+// The short story, the way to its neighbours, then the full text for whoever wants it
+async function readingPage(slug) {
   const i = entries.findIndex((e) => e.slug === slug), e = entries[i];
   main.className = 'sheet';
   const link = (x, words) => x ? `<a class="ink" href="${href(x)}">${words}: ${x.title}</a>` : '<span></span>';
+  const next = `<div class="next">${link(entries[i - 1], 'Before')}${link(entries[i + 1], 'After')}</div>`;
+  const full = markdown(await FULL[`./full/${slug}.md`](), PICTURES);
   main.innerHTML = `<h1 class="ink">${e.title}</h1>${credit(e)}
     <div class="body">${e.body.map((p) => `<p class="ink">${p}</p>`).join('')}</div>
     ${e.link ? `<p><a class="ink" href="${e.link}">See the code on GitHub</a></p>` : ''}
-    <div class="next">${link(entries[i - 1], 'Before')}${link(entries[i + 1], 'After')}</div>`;
+    ${next}
+    <div class="full"><h2 class="ink">In detail</h2>${full}</div>
+    ${next}`;
+  for (const picture of main.querySelectorAll('img')) picture.addEventListener('load', resize); // it pushes the words below it down
 }
 
 // Each résumé is a plain text file in resumes/: ## section, ### role or [project](its page here), - point, **bold**
@@ -98,7 +108,7 @@ function aboutPage() {
 
 const read = query.get('read');
 if (isHome) homePage(); else if (query.has('index')) indexPage();
-else if (read === 'resume') resumePage(); else if (read === 'about') aboutPage(); else readingPage(read);
+else if (read === 'resume') resumePage(); else if (read === 'about') aboutPage(); else await readingPage(read);
 const home = document.getElementById('home');
 home.hidden = isHome;
 if (isHome) home.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); });
@@ -178,7 +188,7 @@ function readLetters(u) {
   const at = (row) => [row.text, row.x.toFixed(1), row.y.toFixed(1)].join(), before = new Set(letters.map(at));
   letters = [...main.querySelectorAll('.ink')].flatMap((el) => {
     const node = el.firstChild, css = getComputedStyle(el), size = parseFloat(css.fontSize), rows = [];
-    const face = `${css.fontWeight} SIZE ${css.fontFamily}`;
+    const face = `${css.fontStyle} ${css.fontWeight} SIZE ${css.fontFamily}`;
     probe.font = face.replace('SIZE', css.fontSize);
     const ascent = probe.measureText('x').fontBoundingBoxAscent;
     for (const word of node.data.matchAll(/[^\s-]+-*|-+/g)) { // a line may also break after a hyphen
