@@ -12,6 +12,7 @@ import aiMl from '../content/resumes/ai-ml.md?raw';
 const FONT = '"IM Fell Double Pica"'; // the name and the years, in rough ink; all other type is printed clean
 const TOP = 1050; // the pen first touches the paper here, below the opening screen
 const FOCUS = 560; // the pen tips stay near this height on screen
+const LEAD = 400; // how much lower they start, so the line is there before the first words
 const DROP = 532; // from where the strands reach a drawing down to its feet
 const REST = 760; // where the last drawing's feet settle on screen
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -233,7 +234,8 @@ function write(ctx, { text, x, y, size, face, clean }, p, fade) {
 }
 
 function ink(ctx, scroll, cam, arrive, again) {
-  const tip = TOP + (scroll + FOCUS - TOP) * smooth(again); // after a change of order the pen starts over from the top
+  const reach = scroll + FOCUS + LEAD * (1 - smooth(span(scroll, 200, 1200)));
+  const tip = TOP + (reach - TOP) * smooth(again); // after a change of order the pen starts over from the top
   const written = ({ y, fresh }) => Math.min(arrive, fresh ? again : 1, isHome && y > 1000 ? Math.max(span(scroll + 960, y, y + 130), +(scroll > LENGTH - 5)) : 1);
   const leaving = (row, a, b) => span(row.y - row.size * 0.4 - cam, a, b); // 1 until it nears the menu, then down to 0
   main.style.clipPath = `inset(${(cam + 85) * innerHeight / 1000}px 0 0)`; // underlines stop short of the menu too
