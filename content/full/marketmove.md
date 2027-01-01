@@ -1,0 +1,5 @@
+- **My role.** I lead four developers across the market modelling and news workstreams. I run one-on-ones and plan sprints around shared data definitions, dependencies and acceptance criteria.
+- **Market data.** The team built hourly snapshots from Polymarket trades, with features for price movement, volatility, trading activity and time to resolution.
+- **Labels and evaluation.** The proposed dataset pairs each snapshot with a six-hour outcome. We group snapshots from the same event together when splitting the data so the same event can’t appear in both training and testing.
+- **December 2026 progress.** The team produced a provisional dataset of 174,823 usable hourly observations across 2,417 events. Integrated validation is still underway.
+- **Research question.** Compare a market-only baseline with a model that also receives timestamped news on the same held-out events. The effect of adding news is still open.
