@@ -36,7 +36,7 @@ September 2024 – January 2025
 
 ### [LLM from scratch](llm-from-scratch)
 Python, PyTorch, Scikit-learn
-March 2026 – April 2026
+April 2025 – May 2025
 - Designed and implemented a **NLP model** with **decoder-only transformer** architecture from scratch incorporating **multi-head self-attention**, **causal masking**, and **absolute positional embeddings**
 - Built a complete **text preprocessing pipeline** with **BPE tokenizer**, **sliding window data batching**, and **PyTorch DataLoader** for token-to-vector conversion
 
