@@ -4,7 +4,7 @@ import { paper } from './paper.js';
 import { pull, draw, drawPart, reseed } from './pen.js';
 import { seoul, middlesex, toronto } from './drawings.js';
 import { entries, places } from '../content/entries.js';
-import { markdown } from './markdown.js';
+import { markdown, inline } from './markdown.js';
 import swe from '../content/resumes/swe.md?raw';
 import data from '../content/resumes/data.md?raw';
 import aiMl from '../content/resumes/ai-ml.md?raw';
@@ -58,7 +58,7 @@ function indexPage() {
 const FULL = import.meta.glob('../content/full/*.md', { query: '?raw', import: 'default' }); // each is fetched only when its page is read
 const PICTURES = import.meta.glob('../content/full/*.svg', { query: '?url', import: 'default', eager: true });
 
-// The short story, the way to its neighbours, then the full text for whoever wants it
+// The story, the way to its neighbours, then the full text for whoever wants it
 async function readingPage(slug) {
   const i = entries.findIndex((e) => e.slug === slug), e = entries[i];
   main.className = 'sheet';
@@ -66,7 +66,7 @@ async function readingPage(slug) {
   const next = `<div class="next">${link(entries[i - 1], 'Before')}${link(entries[i + 1], 'After')}</div>`;
   const full = markdown(await FULL[`../content/full/${slug}.md`](), PICTURES);
   main.innerHTML = `<h1 class="ink">${e.title}</h1>${credit(e)}
-    <div class="body">${e.body.map((p) => `<p class="ink">${p}</p>`).join('')}</div>
+    <div class="body">${e.body.map((p) => p.startsWith('## ') ? `<h2>${inline(p.slice(3))}</h2>` : `<p>${inline(p)}</p>`).join('')}</div>
     ${e.link ? `<p><a class="ink" href="${e.link}">See the code on GitHub</a></p>` : ''}
     ${next}
     <div class="full"><h2 class="ink">In detail</h2>${full}</div>
