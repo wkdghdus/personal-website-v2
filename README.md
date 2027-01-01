@@ -12,7 +12,7 @@ npm run preview  # serve dist/ to check it
 ## Where things live
 
 - `index.html`: the one page; the address decides what it shows (`?index`, `?read=about`, `?read=resume`, `?read=<slug>`)
-- `content/entries.js`: the timeline entries and their short stories
+- `content/entries.js`: the timeline entries and their stories
 - `content/full/<slug>.md`: the full text for an entry
 - `content/resumes/`: the three résumés
 - `src/main.js`: page layout, scrolling and switches
