@@ -2,7 +2,7 @@
 const safe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const MARKS = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)|\*([^*\s](?:[^*]*[^*\s])?)\*/;
 
-function inline(text, cls = ' class="ink"') {
+export function inline(text, cls = ' class="ink"') {
   const m = text.match(MARKS);
   if (!m) return text && `<span${cls}>${safe(text)}</span>`;
   const [all, bold, code, words, to, slanted] = m;
