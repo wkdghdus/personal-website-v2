@@ -51,6 +51,7 @@ p.side { text-wrap: balance; }
 .sheet h1 { font-size: clamp(38px, 5vw, 56px); line-height: 1.08; text-wrap: balance; }
 .sheet .by { margin: 14px 0 44px; }
 .sheet .body p { font-size: 22px; line-height: 1.5; margin-bottom: 1.1em; }
+.sheet .body > h2:first-child { margin-top: 0; }
 .sheet .next { display: flex; justify-content: space-between; gap: 30px; margin-top: 70px; }
 .sheet h2 { font-size: 30px; margin: 54px 0 12px; }
 .full { margin-top: 90px; }
@@ -60,13 +61,13 @@ p.side { text-wrap: balance; }
 .full h5 { font-size: inherit; margin: 26px 0 6px; font-weight: 600; }
 .full h2 + h3 { margin-top: 0; }
 .full p { margin-bottom: 1em; }
-.full a { text-decoration: underline #26231e55 1px; text-underline-offset: 5px; }
+.body a, .full a { text-decoration: underline #26231e55 1px; text-underline-offset: 5px; }
 .full ul { margin: 0 0 1em; list-style: none; }
 .full li { position: relative; padding-left: 30px; margin-bottom: 8px; }
 .full li i { position: absolute; left: 2px; font-style: normal; }
 .full blockquote { margin: 0 0 1em; padding-left: 20px; border-left: 1px solid #26231e55; }
 .full img { display: block; width: 100%; margin: 24px 0; }
-.full code, .full pre { font-family: Menlo, Consolas, monospace; font-size: .76em; overflow-wrap: anywhere; }
+.body code, .full code, .full pre { font-family: Menlo, Consolas, monospace; font-size: .76em; overflow-wrap: anywhere; }
 .full .wide { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #26231e66 transparent; margin: 22px 0; }
 .full pre { line-height: 1.5; overflow-wrap: normal; }
 .full table { border-collapse: collapse; font-size: 18px; line-height: 1.35; }
