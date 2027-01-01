@@ -44,7 +44,7 @@ April 2026
 
 ### [Nous](nous)
 Ruby, Markdown, YAML, JSON, Knowledge Graphs
-June 2026 – Present
+June 2026 – September 2026
 - Architected a **local-first knowledge system** with a reusable Ruby domain core, designing stable-ID data models and provenance-aware workflows for ingesting, reviewing, linking, and exporting structured records without requiring a hosted database
 - Engineered **transactional filesystem operations** with file locking, atomic replacement, scoped rollback, collision handling, path containment, and concurrency controls to maintain data integrity across multi-file mutations
 - Built a security-focused agent interface with **bounded read APIs**, stable record identities, symlink and path-traversal protection, and human-reviewed state transitions, preventing automated clients from receiving unrestricted filesystem or canonical-data access
